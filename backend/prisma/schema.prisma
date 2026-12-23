@@ -1,0 +1,385 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model announcements {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id  String?   @db.Uuid
+  posted_by  String?   @db.Uuid
+  content    String?
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  courses    courses?  @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users      users?    @relation(fields: [posted_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model assignment_submissions {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignment_id String?      @db.Uuid
+  user_id       String?      @db.Uuid
+  file_url      String?
+  submitted_at  DateTime?    @default(now()) @db.Timestamptz(6)
+  grade         Decimal?     @db.Decimal(5, 2)
+  feedback      String?
+  assignments   assignments? @relation(fields: [assignment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users         users?       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model assignments {
+  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id              String?                  @db.Uuid
+  title                  String?                  @db.VarChar(200)
+  instructions           String?
+  rubric                 Json?
+  due_date               DateTime?                @db.Timestamptz(6)
+  assignment_submissions assignment_submissions[]
+  courses                courses?                 @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model audit_logs {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_id   String?   @db.Uuid
+  action     String?   @db.VarChar(100)
+  entity     String?   @db.VarChar(50)
+  entity_id  String?   @db.Uuid
+  metadata   Json?
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  users      users?    @relation(fields: [actor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model badges {
+  id          Int           @id @default(autoincrement())
+  name        String?       @db.VarChar(80)
+  description String?
+  icon_url    String?
+  user_badges user_badges[]
+}
+
+model bookmarks {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id           String?   @db.Uuid
+  lecture_id        String?   @db.Uuid
+  timestamp_seconds Int?
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  lectures          lectures? @relation(fields: [lecture_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users             users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model certificates {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id         String?   @db.Uuid
+  course_id       String?   @db.Uuid
+  certificate_url String?
+  issued_at       DateTime? @default(now()) @db.Timestamptz(6)
+  courses         courses?  @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users           users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model course_approvals {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id   String?   @db.Uuid
+  reviewed_by String?   @db.Uuid
+  decision    String?   @db.VarChar(20)
+  comment     String?
+  reviewed_at DateTime? @default(now()) @db.Timestamptz(6)
+  courses     courses?  @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users       users?    @relation(fields: [reviewed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model courses {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  instructor_id      String?              @db.Uuid
+  title              String               @db.VarChar(200)
+  description        String?
+  category           String?              @db.VarChar(80)
+  difficulty         String?              @db.VarChar(20)
+  thumbnail_url      String?
+  price              Decimal?             @default(0) @db.Decimal(10, 2)
+  status             String?              @default("pending") @db.VarChar(20)
+  created_at         DateTime?            @default(now()) @db.Timestamptz(6)
+  announcements      announcements[]
+  assignments        assignments[]
+  certificates       certificates[]
+  course_approvals   course_approvals[]
+  users              users?               @relation(fields: [instructor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  discussion_threads discussion_threads[]
+  enrollments        enrollments[]
+  modules            modules[]
+  payments           payments[]
+  recommendations    recommendations[]
+  study_plans        study_plans[]
+}
+
+model discussion_posts {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  thread_id          String?             @db.Uuid
+  user_id            String?             @db.Uuid
+  content            String?
+  is_flagged         Boolean?            @default(false)
+  created_at         DateTime?           @default(now()) @db.Timestamptz(6)
+  discussion_threads discussion_threads? @relation(fields: [thread_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users              users?              @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model discussion_threads {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id        String?            @db.Uuid
+  created_by       String?            @db.Uuid
+  title            String?            @db.VarChar(200)
+  created_at       DateTime?          @default(now()) @db.Timestamptz(6)
+  discussion_posts discussion_posts[]
+  courses          courses?           @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users?             @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model enrollments {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String?            @db.Uuid
+  course_id        String?            @db.Uuid
+  enrolled_at      DateTime?          @default(now()) @db.Timestamptz(6)
+  progress_percent Decimal?           @default(0) @db.Decimal(5, 2)
+  courses          courses?           @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users?             @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lecture_progress lecture_progress[]
+
+  @@unique([user_id, course_id])
+}
+
+model flashcards {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  module_id String?  @db.Uuid
+  question  String?
+  answer    String?
+  modules   modules? @relation(fields: [module_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model lecture_progress {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollment_id   String?      @db.Uuid
+  lecture_id      String?      @db.Uuid
+  watched_seconds Int?         @default(0)
+  completed       Boolean?     @default(false)
+  last_watched_at DateTime?    @db.Timestamptz(6)
+  enrollments     enrollments? @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  lectures        lectures?    @relation(fields: [lecture_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([enrollment_id, lecture_id])
+}
+
+model lectures {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  module_id        String?            @db.Uuid
+  title            String             @db.VarChar(200)
+  video_url        String?
+  transcript       String?
+  duration_seconds Int?
+  order_index      Int
+  resource_urls    String[]
+  bookmarks        bookmarks[]
+  lecture_progress lecture_progress[]
+  modules          modules?           @relation(fields: [module_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  notes            notes[]
+  quizzes          quizzes[]
+}
+
+model modules {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id   String?      @db.Uuid
+  title       String       @db.VarChar(200)
+  order_index Int
+  flashcards  flashcards[]
+  lectures    lectures[]
+  courses     courses?     @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  quizzes     quizzes[]
+}
+
+model notes {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id           String?   @db.Uuid
+  lecture_id        String?   @db.Uuid
+  timestamp_seconds Int?
+  content           String?
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  lectures          lectures? @relation(fields: [lecture_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users             users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model notifications {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String?   @db.Uuid
+  title      String?   @db.VarChar(150)
+  body       String?
+  is_read    Boolean?  @default(false)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  users      users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model payments {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String?   @db.Uuid
+  course_id  String?   @db.Uuid
+  amount     Decimal?  @db.Decimal(10, 2)
+  status     String?   @db.VarChar(20)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  courses    courses?  @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users      users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model quiz_answers {
+  id                  String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attempt_id          String?         @db.Uuid
+  question_id         String?         @db.Uuid
+  selected_option_ids String[]        @db.Uuid
+  text_answer         String?
+  is_correct          Boolean?
+  quiz_attempts       quiz_attempts?  @relation(fields: [attempt_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  quiz_questions      quiz_questions? @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model quiz_attempts {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quiz_id      String?        @db.Uuid
+  user_id      String?        @db.Uuid
+  score        Decimal?       @db.Decimal(5, 2)
+  started_at   DateTime?      @default(now()) @db.Timestamptz(6)
+  submitted_at DateTime?      @db.Timestamptz(6)
+  quiz_answers quiz_answers[]
+  quizzes      quizzes?       @relation(fields: [quiz_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users        users?         @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model quiz_options {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question_id    String?         @db.Uuid
+  option_text    String?
+  is_correct     Boolean?        @default(false)
+  quiz_questions quiz_questions? @relation(fields: [question_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model quiz_questions {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quiz_id       String?        @db.Uuid
+  question_text String?
+  question_type String?        @db.VarChar(20)
+  order_index   Int?
+  quiz_answers  quiz_answers[]
+  quiz_options  quiz_options[]
+  quizzes       quizzes?       @relation(fields: [quiz_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model quizzes {
+  id                        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  module_id                 String?          @db.Uuid
+  title                     String?          @db.VarChar(200)
+  is_ai_generated           Boolean?         @default(false)
+  generated_from_lecture_id String?          @db.Uuid
+  quiz_attempts             quiz_attempts[]
+  quiz_questions            quiz_questions[]
+  lectures                  lectures?        @relation(fields: [generated_from_lecture_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  modules                   modules?         @relation(fields: [module_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model recommendations {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id               String?   @db.Uuid
+  recommended_course_id String?   @db.Uuid
+  reason                String?
+  score                 Decimal?  @db.Decimal(5, 2)
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+  courses               courses?  @relation(fields: [recommended_course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                 users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model roles {
+  id         Int          @id @default(autoincrement())
+  name       String       @unique @db.VarChar(30)
+  user_roles user_roles[]
+}
+
+model streaks {
+  user_id          String    @id @db.Uuid
+  current_streak   Int?      @default(0)
+  longest_streak   Int?      @default(0)
+  last_active_date DateTime? @db.Date
+  users            users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model study_plans {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id      String?   @db.Uuid
+  course_id    String?   @db.Uuid
+  plan_json    Json?
+  generated_at DateTime? @default(now()) @db.Timestamptz(6)
+  courses      courses?  @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users        users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model user_badges {
+  user_id   String    @db.Uuid
+  badge_id  Int
+  earned_at DateTime? @default(now()) @db.Timestamptz(6)
+  badges    badges    @relation(fields: [badge_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users     users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([user_id, badge_id])
+}
+
+model user_roles {
+  user_id String @db.Uuid
+  role_id Int
+  roles   roles  @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users   users  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([user_id, role_id])
+}
+
+model users {
+  id                                                         String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name                                                  String                   @db.VarChar(150)
+  email                                                      String                   @unique @db.VarChar(180)
+  password_hash                                              String                   @db.VarChar(255)
+  avatar_url                                                 String?
+  is_active                                                  Boolean?                 @default(true)
+  created_at                                                 DateTime?                @default(now()) @db.Timestamptz(6)
+  updated_at                                                 DateTime?                @default(now()) @db.Timestamptz(6)
+  announcements                                              announcements[]
+  assignment_submissions                                     assignment_submissions[]
+  audit_logs                                                 audit_logs[]
+  bookmarks                                                  bookmarks[]
+  certificates                                               certificates[]
+  course_approvals                                           course_approvals[]
+  courses                                                    courses[]
+  discussion_posts                                           discussion_posts[]
+  discussion_threads                                         discussion_threads[]
+  enrollments                                                enrollments[]
+  instructor_requests_instructor_requests_reviewed_byTousers instructor_requests[]    @relation("instructor_requests_reviewed_byTousers")
+  instructor_requests_instructor_requests_user_idTousers     instructor_requests?     @relation("instructor_requests_user_idTousers")
+  notes                                                      notes[]
+  notifications                                              notifications[]
+  payments                                                   payments[]
+  quiz_attempts                                              quiz_attempts[]
+  recommendations                                            recommendations[]
+  streaks                                                    streaks?
+  study_plans                                                study_plans[]
+  user_badges                                                user_badges[]
+  user_roles                                                 user_roles[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model instructor_requests {
+  id                                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                                      String    @unique(map: "unique_pending_instructor_request", where: raw("((status)::text = 'pending'::text)")) @db.Uuid
+  reason                                       String
+  status                                       String    @default("pending") @db.VarChar(20)
+  reviewed_by                                  String?   @db.Uuid
+  reviewed_at                                  DateTime? @db.Timestamptz(6)
+  created_at                                   DateTime  @default(now()) @db.Timestamptz(6)
+  users_instructor_requests_reviewed_byTousers users?    @relation("instructor_requests_reviewed_byTousers", fields: [reviewed_by], references: [id], onUpdate: NoAction)
+  users_instructor_requests_user_idTousers     users     @relation("instructor_requests_user_idTousers", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}

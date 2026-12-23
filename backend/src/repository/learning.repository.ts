@@ -1,0 +1,302 @@
+import type { Prisma } from "../../generated/prisma/client.js";
+import { prisma } from "./prisma.js";
+
+export async function enrollUser(userId: string, courseId: string) {
+  const course = await prisma.courses.findFirst({
+    where: { id: courseId, status: "approved" },
+    select: { id: true },
+  });
+  if (!course) return null;
+
+  try {
+    return await prisma.enrollments.create({
+      data: { user_id: userId, course_id: course.id },
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    )
+      return null;
+    throw error;
+  }
+}
+
+export function listUserEnrollments(userId: string) {
+  return prisma.enrollments.findMany({
+    where: { user_id: userId, courses: { isNot: null } },
+    include: {
+      courses: {
+        select: { title: true, thumbnail_url: true, category: true },
+      },
+    },
+    orderBy: { enrolled_at: "desc" },
+  });
+}
+
+export async function findEnrollmentForLecture(
+  userId: string,
+  lectureId: string,
+) {
+  const lecture = await prisma.lectures.findUnique({
+    where: { id: lectureId },
+    select: { duration_seconds: true, modules: { select: { course_id: true } } },
+  });
+  if (!lecture?.modules?.course_id) return null;
+
+  const enrollment = await prisma.enrollments.findFirst({
+    where: { user_id: userId, course_id: lecture.modules.course_id },
+    select: { id: true, course_id: true },
+  });
+  if (!enrollment) return null;
+  return {
+    enrollmentId: enrollment.id,
+    courseId: lecture.modules.course_id,
+    durationSeconds: lecture.duration_seconds,
+  };
+}
+
+export function saveLectureProgress(input: {
+  enrollmentId: string;
+  courseId: string;
+  lectureId: string;
+  watchedSeconds: number;
+  completed: boolean;
+}) {
+  return prisma.$transaction(async (transaction) => {
+    await transaction.lecture_progress.upsert({
+      where: {
+        enrollment_id_lecture_id: {
+          enrollment_id: input.enrollmentId,
+          lecture_id: input.lectureId,
+        },
+      },
+      create: {
+        enrollment_id: input.enrollmentId,
+        lecture_id: input.lectureId,
+        watched_seconds: input.watchedSeconds,
+        completed: input.completed,
+        last_watched_at: new Date(),
+      },
+      update: {
+        watched_seconds: input.watchedSeconds,
+        completed: input.completed,
+        last_watched_at: new Date(),
+      },
+    });
+
+    const lectures = await transaction.lectures.findMany({
+      where: { modules: { is: { course_id: input.courseId } } },
+      select: {
+        lecture_progress: {
+          where: { enrollment_id: input.enrollmentId },
+          select: { completed: true },
+        },
+      },
+    });
+    const completedCount = lectures.filter((lecture) =>
+      lecture.lecture_progress.some((progress) => progress.completed),
+    ).length;
+    const progressPercent =
+      lectures.length === 0 ? null : (100 * completedCount) / lectures.length;
+
+    await transaction.enrollments.update({
+      where: { id: input.enrollmentId },
+      data: { progress_percent: progressPercent },
+    });
+  });
+}
+
+export function createNote(input: {
+  userId: string;
+  lectureId: string;
+  timestampSeconds: number;
+  content: string;
+}) {
+  return prisma.notes.create({
+    data: {
+      user_id: input.userId,
+      lecture_id: input.lectureId,
+      timestamp_seconds: input.timestampSeconds,
+      content: input.content,
+    },
+  });
+}
+
+export function createBookmark(input: {
+  userId: string;
+  lectureId: string;
+  timestampSeconds: number;
+}) {
+  return prisma.bookmarks.create({
+    data: {
+      user_id: input.userId,
+      lecture_id: input.lectureId,
+      timestamp_seconds: input.timestampSeconds,
+    },
+  });
+}
+
+export function createAssignment(input: {
+  courseId: string;
+  title: string;
+  instructions: string;
+  rubric: Prisma.InputJsonValue;
+  dueDate?: Date | undefined;
+}) {
+  return prisma.assignments.create({
+    data: {
+      course_id: input.courseId,
+      title: input.title,
+      instructions: input.instructions,
+      rubric: input.rubric,
+      due_date: input.dueDate ?? null,
+    },
+  });
+}
+
+export function createAssignmentSubmission(input: {
+  assignmentId: string;
+  userId: string;
+  fileUrl: string;
+}) {
+  return prisma.assignment_submissions.create({
+    data: {
+      assignment_id: input.assignmentId,
+      user_id: input.userId,
+      file_url: input.fileUrl,
+    },
+  });
+}
+
+export function gradeAssignmentSubmission(input: {
+  id: string;
+  grade: number;
+  feedback?: string | undefined;
+}) {
+  return prisma.assignment_submissions.update({
+    where: { id: input.id },
+    data: { grade: input.grade, feedback: input.feedback ?? null },
+  });
+}
+
+export function createQuiz(input: {
+  moduleId: string;
+  title: string;
+  questions: Array<{
+    questionText: string;
+    questionType: string;
+    options: Array<{ optionText: string; isCorrect: boolean }>;
+  }>;
+}) {
+  return prisma.quizzes.create({
+    data: {
+      module_id: input.moduleId,
+      title: input.title,
+      quiz_questions: {
+        create: input.questions.map((question, order_index) => ({
+          question_text: question.questionText,
+          question_type: question.questionType,
+          order_index,
+          quiz_options: {
+            create: question.options.map((option) => ({
+              option_text: option.optionText,
+              is_correct: option.isCorrect,
+            })),
+          },
+        })),
+      },
+    },
+  });
+}
+
+export function createQuizAttempt(quizId: string, userId: string) {
+  return prisma.quiz_attempts.create({
+    data: { quiz_id: quizId, user_id: userId },
+  });
+}
+
+export async function submitQuizAttempt(input: {
+  attemptId: string;
+  userId: string;
+  answers: Array<{
+    questionId: string;
+    selectedOptionIds: string[];
+    textAnswer?: string | undefined;
+  }>;
+}) {
+  return prisma.$transaction(async (transaction) => {
+    const attempt = await transaction.quiz_attempts.findFirst({
+      where: { id: input.attemptId, user_id: input.userId },
+      select: { id: true, quiz_id: true },
+    });
+    if (!attempt) return null;
+
+    let graded = 0;
+    let total = 0;
+    for (const answer of input.answers) {
+      const question = await transaction.quiz_questions.findFirst({
+        where: { id: answer.questionId, quiz_id: attempt.quiz_id },
+        select: {
+          question_type: true,
+          quiz_options: {
+            where: { is_correct: true },
+            select: { id: true },
+          },
+        },
+      });
+      if (!question) continue;
+
+      let isCorrect: boolean | null = null;
+      if (question.question_type !== "short_answer") {
+        const correctIds = question.quiz_options
+          .map(({ id }) => id)
+          .sort();
+        const selectedIds = [...answer.selectedOptionIds].sort();
+        isCorrect = correctIds.join() === selectedIds.join();
+        total++;
+        if (isCorrect) graded++;
+      }
+
+      await transaction.quiz_answers.create({
+        data: {
+          attempt_id: input.attemptId,
+          question_id: answer.questionId,
+          selected_option_ids: answer.selectedOptionIds,
+          text_answer: answer.textAnswer ?? null,
+          is_correct: isCorrect,
+        },
+      });
+    }
+
+    const score = total ? (100 * graded) / total : 0;
+    await transaction.quiz_attempts.update({
+      where: { id: input.attemptId },
+      data: { score, submitted_at: new Date() },
+    });
+    return { score, graded, total };
+  });
+}
+
+export function listRecommendations(userId: string) {
+  return prisma.recommendations.findMany({
+    where: { user_id: userId, courses: { isNot: null } },
+    include: {
+      courses: { select: { title: true, category: true, difficulty: true } },
+    },
+    orderBy: { score: "desc" },
+  });
+}
+
+export function listUserBadges(userId: string) {
+  return prisma.user_badges.findMany({
+    where: { user_id: userId },
+    include: { badges: true },
+  });
+}
+
+export function findUserStreak(userId: string) {
+  return prisma.streaks.findUnique({ where: { user_id: userId } });
+}

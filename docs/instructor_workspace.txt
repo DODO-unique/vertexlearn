@@ -1,0 +1,34 @@
+INSTRUCTOR WORKSPACE
+│
+├── My Courses
+│   ├── Course Card
+│   ├── Course Card
+│   └── Create Course
+│
+└── Individual Course Workspace
+    │
+    ├── Overview
+    │
+    ├── Course Details
+    │
+    ├── Modules
+    │   ├── Module 1
+    │   │   ├── Lessons
+    │   │   │   ├── Video
+    │   │   │   └── Documents
+    │   │   └── Module Quiz
+    │   │
+    │   ├── Module 2
+    │   │   ├── Lessons
+    │   │   │   ├── Video
+    │   │   │   └── Documents
+    │   │   └── Module Quiz
+    │   │
+    │   └── Create Module
+    │
+    ├── Assessments
+    │   ├── Assessment 1
+    │   ├── Assessment 2
+    │   └── Create Assessment
+    │
+    └── Statistics

@@ -1,0 +1,240 @@
+import { z } from "zod";
+import * as learningRepository from "../repository/learning.repository.js";
+import { courseOwner } from "../repository/course.repository.js";
+import { asyncRoute } from "../utils/async-route.js";
+import { scalar } from "../utils/scalar.js";
+
+export const enrollCourse = asyncRoute(async (req, res) => {
+  const enrollment = await learningRepository.enrollUser(
+    req.user!.id,
+    req.params.id,
+  );
+  if (!enrollment)
+    return res.status(409).json({
+      error: {
+        code: "ALREADY_ENROLLED",
+        message: "Already enrolled or course unavailable",
+      },
+    });
+  res.status(201).json(enrollment);
+});
+
+export const listMyEnrollments = asyncRoute(async (req, res) => {
+  const enrollments = await learningRepository.listUserEnrollments(
+    req.user!.id,
+  );
+  res.json(
+    enrollments.map(({ courses, ...enrollment }) => ({
+      ...scalar(enrollment),
+      title: courses?.title,
+      thumbnail_url: courses?.thumbnail_url,
+      category: courses?.category,
+    })),
+  );
+});
+
+export const updateLectureProgress = asyncRoute(async (req, res) => {
+  const input = z
+    .object({
+      watchedSeconds: z.number().int().nonnegative(),
+      completed: z.boolean().optional(),
+    })
+    .parse(req.body);
+  const enrollment = await learningRepository.findEnrollmentForLecture(
+    req.user!.id,
+    req.params.id,
+  );
+  if (!enrollment)
+    return res
+      .status(403)
+      .json({ error: { code: "FORBIDDEN", message: "Enroll first" } });
+
+  await learningRepository.saveLectureProgress({
+    enrollmentId: enrollment.enrollmentId,
+    courseId: enrollment.courseId!,
+    lectureId: req.params.id,
+    watchedSeconds: input.watchedSeconds,
+    completed:
+      input.completed ??
+      input.watchedSeconds >= (enrollment.durationSeconds ?? 0),
+  });
+  res.status(204).end();
+});
+
+export const createAssignment = asyncRoute(async (req, res) => {
+  const input = z
+    .object({
+      courseId: z.string().uuid(),
+      title: z.string().min(2),
+      instructions: z.string().min(1),
+      rubric: z.json().optional(),
+      dueDate: z.coerce.date().optional(),
+    })
+    .parse(req.body);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await courseOwner(input.courseId, req.user!.id))
+  )
+    return res.status(403).end();
+
+  const assignment = await learningRepository.createAssignment({
+    courseId: input.courseId,
+    title: input.title,
+    instructions: input.instructions,
+    rubric: input.rubric ?? {},
+    dueDate: input.dueDate,
+  });
+  res.status(201).json(assignment);
+});
+
+export const submitAssignment = asyncRoute(async (req, res) => {
+  const input = z.object({ fileUrl: z.string().min(1) }).parse(req.body);
+  const submission = await learningRepository.createAssignmentSubmission({
+    assignmentId: req.params.id,
+    userId: req.user!.id,
+    fileUrl: input.fileUrl,
+  });
+  res.status(201).json(submission);
+});
+
+export const gradeSubmission = asyncRoute(async (req, res) => {
+  const input = z
+    .object({
+      grade: z.number().min(0).max(100),
+      feedback: z.string().optional(),
+    })
+    .parse(req.body);
+  const submission = await learningRepository.gradeAssignmentSubmission({
+    id: req.params.id,
+    grade: input.grade,
+    feedback: input.feedback,
+  });
+  res.json(submission);
+});
+
+export const createQuiz = asyncRoute(async (req, res) => {
+  const input = z
+    .object({
+      moduleId: z.string().uuid(),
+      title: z.string().min(2),
+      questions: z
+        .array(
+          z.object({
+            questionText: z.string().min(1),
+            questionType: z.enum(["mcq", "multi_select", "short_answer"]),
+            options: z
+              .array(
+                z.object({ optionText: z.string(), isCorrect: z.boolean() }),
+              )
+              .default([]),
+          }),
+        )
+        .min(1),
+    })
+    .parse(req.body);
+  const quiz = await learningRepository.createQuiz({
+    moduleId: input.moduleId,
+    title: input.title,
+    questions: input.questions,
+  });
+  res.status(201).json(quiz);
+});
+
+export const startQuizAttempt = asyncRoute(async (req, res) => {
+  const attempt = await learningRepository.createQuizAttempt(
+    req.params.id,
+    req.user!.id,
+  );
+  res.status(201).json(attempt);
+});
+
+export const submitQuizAttempt = asyncRoute(async (req, res) => {
+  const input = z
+    .object({
+      answers: z.array(
+        z.object({
+          questionId: z.string().uuid(),
+          selectedOptionIds: z.array(z.string().uuid()).default([]),
+          textAnswer: z.string().optional(),
+        }),
+      ),
+    })
+    .parse(req.body);
+  const result = await learningRepository.submitQuizAttempt({
+    attemptId: req.params.id,
+    userId: req.user!.id,
+    answers: input.answers,
+  });
+  if (!result) return res.status(404).end();
+  res.json(result);
+});
+
+export const getRecommendations = asyncRoute(async (req, res) => {
+  const recommendations = await learningRepository.listRecommendations(
+    req.user!.id,
+  );
+  res.json(
+    recommendations.map(({ courses, ...recommendation }) =>
+      scalar({
+        ...recommendation,
+        title: courses?.title,
+        category: courses?.category,
+        difficulty: courses?.difficulty,
+      }),
+    ),
+  );
+});
+
+export const getBadges = asyncRoute(async (req, res) => {
+  const badges = await learningRepository.listUserBadges(req.user!.id);
+  res.json(
+    badges.map(({ badges: badge, earned_at }) => ({
+      ...badge,
+      earned_at,
+    })),
+  );
+});
+
+export const getStreak = asyncRoute(async (req, res) => {
+  const streak = await learningRepository.findUserStreak(req.user!.id);
+  res.json(
+    streak
+      ? {
+          current_streak: streak.current_streak,
+          longest_streak: streak.longest_streak,
+          last_active_date: streak.last_active_date,
+        }
+      : { current_streak: 0, longest_streak: 0 },
+  );
+});
+
+export const createLectureNote = asyncRoute(async (req, res) => {
+  const input = z
+    .object({
+      timestampSeconds: z.number().int().nonnegative(),
+      content: z.string().min(1),
+    })
+    .parse(req.body);
+  const note = await learningRepository.createNote({
+    userId: req.user!.id,
+    lectureId: req.params.id,
+    timestampSeconds: input.timestampSeconds,
+    content: input.content,
+  });
+  res.status(201).json(note);
+});
+
+export const createLectureBookmark = asyncRoute(async (req, res) => {
+  const input = z
+    .object({
+      timestampSeconds: z.number().int().nonnegative(),
+      content: z.string().optional(),
+    })
+    .parse(req.body);
+  const bookmark = await learningRepository.createBookmark({
+    userId: req.user!.id,
+    lectureId: req.params.id,
+    timestampSeconds: input.timestampSeconds,
+  });
+  res.status(201).json(bookmark);
+});

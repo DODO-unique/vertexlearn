@@ -1,0 +1,9 @@
+\ir ./users.sql
+\ir ./courses.sql
+\ir ./enrollment_progress.sql
+\ir ./assignments.sql
+\ir ./quizzes.sql
+\ir ./gamification.sql
+\ir ./recommendations_studyPlans.sql
+\ir ./communication.sql
+\ir ./admin.sql

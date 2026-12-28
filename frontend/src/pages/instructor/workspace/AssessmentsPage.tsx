@@ -4,6 +4,9 @@ import { Plus } from "lucide-react";
 import { useParams } from "react-router";
 import ComingSoon from "../../../components/ComingSoon";
 import AssignmentDetailModal from "../../../components/AssignmentDetailModal";
+import RubricEditorModal from "../../../components/RubricEditorModal";
+import type { AssignmentRubric } from "../../../lib/assignments";
+import { getAssignmentTotalMarks } from "../../../lib/assignments";
 import { request } from "../../../lib/api";
 import type { Assignment } from "../../../lib/types";
 import { useAuth } from "../../../hooks/useAuth";
@@ -129,7 +132,7 @@ function CreateAssignments({ courseId }: { courseId: string }) {
                   {assignment.instructions ?? ""}
                 </span>
                 <span className="assignment-card-meta">
-                  <span>100 marks</span>
+                  <span>{getAssignmentTotalMarks(assignment.rubric)} marks</span>
                   <span>{formatDueDate(assignment.due_date)}</span>
                 </span>
               </button>
@@ -180,6 +183,8 @@ function CreateAssignmentModal({
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [rubric, setRubric] = useState<AssignmentRubric | null>(null);
+  const [editingRubric, setEditingRubric] = useState(false);
   const [holding, setHolding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -205,6 +210,7 @@ function CreateAssignmentModal({
             title: title.trim(),
             instructions: instructions.trim(),
             dueDate: dueDate || undefined,
+            rubric: rubric ?? undefined,
           }),
         },
         token,
@@ -306,6 +312,22 @@ function CreateAssignmentModal({
               disabled={saving}
             />
           </label>
+          <div className="assignment-rubric-control">
+            <button
+              type="button"
+              className="button"
+              onClick={() => setEditingRubric(true)}
+              disabled={saving}
+            >
+              Set rubric
+            </button>
+            {rubric && (
+              <span className="field-hint">
+                {rubric.rubrics.length} {rubric.rubrics.length === 1 ? "item" : "items"} ·{" "}
+                {rubric.total} marks
+              </span>
+            )}
+          </div>
           {error && <p role="alert">{error}</p>}
           <div className="confirm-dialog-actions">
             <button
@@ -338,6 +360,16 @@ function CreateAssignmentModal({
           <p className="field-hint">Hold the button for 2 seconds to create.</p>
         </form>
       </dialog>
+      {editingRubric && (
+        <RubricEditorModal
+          initialRubric={rubric}
+          onCancel={() => setEditingRubric(false)}
+          onSave={(nextRubric) => {
+            setRubric(nextRubric);
+            setEditingRubric(false);
+          }}
+        />
+      )}
     </div>
   );
 }

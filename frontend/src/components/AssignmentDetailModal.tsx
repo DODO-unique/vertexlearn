@@ -1,4 +1,8 @@
 import { X } from "lucide-react";
+import {
+  getAssignmentTotalMarks,
+  parseAssignmentRubric,
+} from "../lib/assignments";
 import type { Assignment } from "../lib/types";
 
 export default function AssignmentDetailModal({
@@ -13,6 +17,7 @@ export default function AssignmentDetailModal({
         new Date(assignment.due_date),
       )
     : "No due date";
+  const rubric = parseAssignmentRubric(assignment.rubric);
 
   return (
     <div className="modal-overlay" role="presentation" onClick={onClose}>
@@ -38,7 +43,7 @@ export default function AssignmentDetailModal({
         <dl className="assignment-detail-meta">
           <div>
             <dt>Total marks</dt>
-            <dd>100</dd>
+            <dd>{getAssignmentTotalMarks(assignment.rubric)}</dd>
           </div>
           <div>
             <dt>Due date</dt>
@@ -49,6 +54,19 @@ export default function AssignmentDetailModal({
           <h3>Instructions</h3>
           <p>{assignment.instructions ?? ""}</p>
         </section>
+        {rubric && (
+          <section className="assignment-detail-rubric">
+            <h3>Rubric</h3>
+            <ul>
+              {rubric.rubrics.map((item, index) => (
+                <li key={`${item.title}-${index}`}>
+                  <span>{item.title}</span>
+                  <span>{item.maxPoints} marks</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </dialog>
     </div>
   );

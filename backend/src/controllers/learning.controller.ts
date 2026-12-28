@@ -88,6 +88,18 @@ export const createAssignment = asyncRoute(async (req, res) => {
   res.status(201).json(assignment);
 });
 
+export const listCourseAssignments = asyncRoute(async (req, res) => {
+  const courseId = z.string().uuid().parse(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await courseOwner(courseId, req.user!.id))
+  )
+    return res.status(403).end();
+
+  const assignments = await learningRepository.listCourseAssignments(courseId);
+  res.json(assignments);
+});
+
 export const submitAssignment = asyncRoute(async (req, res) => {
   const input = z.object({ fileUrl: z.string().min(1) }).parse(req.body);
   const submission = await learningRepository.createAssignmentSubmission({

@@ -27,6 +27,15 @@ export type Module = {
   quiz_count: number;
 };
 
+export type Assignment = {
+  id: string;
+  course_id: string | null;
+  title: string | null;
+  instructions: string | null;
+  rubric: unknown;
+  due_date: string | null;
+};
+
 export type QuizOption = {
   id: string;
   option_text: string | null;

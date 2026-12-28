@@ -239,6 +239,7 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
+| GET | `/courses/:id/assignments` | List assignments for an instructor-owned course. |
 | POST | `/assignments` | Create assignment. |
 | POST | `/assignments/:id/submit` | Submit file. |
 | PUT | `/submissions/:id/grade` | Grade submission. |

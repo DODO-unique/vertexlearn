@@ -157,6 +157,13 @@ export function createAssignment(input: {
   });
 }
 
+export function listCourseAssignments(courseId: string) {
+  return prisma.assignments.findMany({
+    where: { course_id: courseId },
+    orderBy: [{ due_date: "asc" }, { title: "asc" }],
+  });
+}
+
 export function createAssignmentSubmission(input: {
   assignmentId: string;
   userId: string;

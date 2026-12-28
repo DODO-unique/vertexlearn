@@ -36,6 +36,15 @@ export type Assignment = {
   due_date: string | null;
 };
 
+export type Announcement = {
+  id: string;
+  course_id: string | null;
+  posted_by: string | null;
+  posted_by_name: string | null;
+  content: string | null;
+  created_at: string | null;
+};
+
 export type QuizOption = {
   id: string;
   option_text: string | null;

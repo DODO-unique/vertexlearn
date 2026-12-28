@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent, KeyboardEvent } from "react";
 import { Plus } from "lucide-react";
 import { useParams } from "react-router";
 import ComingSoon from "../../../components/ComingSoon";
 import AssignmentDetailModal from "../../../components/AssignmentDetailModal";
+import HoldToSubmitButton from "../../../components/HoldToSubmitButton";
 import RubricEditorModal from "../../../components/RubricEditorModal";
 import type { AssignmentRubric } from "../../../lib/assignments";
 import { getAssignmentTotalMarks } from "../../../lib/assignments";
@@ -185,17 +185,9 @@ function CreateAssignmentModal({
   const [dueDate, setDueDate] = useState("");
   const [rubric, setRubric] = useState<AssignmentRubric | null>(null);
   const [editingRubric, setEditingRubric] = useState(false);
-  const [holding, setHolding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  function cancelHold() {
-    if (holdTimer.current) clearTimeout(holdTimer.current);
-    holdTimer.current = null;
-    setHolding(false);
-  }
 
   async function submit() {
     setSaving(true);
@@ -222,51 +214,23 @@ function CreateAssignmentModal({
     }
   }
 
-  function startHold() {
-    if (saving || holding) return;
+  function validateBeforeHold() {
     const form = formRef.current;
     if (!form?.checkValidity()) {
       form?.reportValidity();
-      return;
+      return false;
     }
     if (title.trim().length < 2) {
       setError("Enter a title with at least 2 non-space characters.");
-      return;
+      return false;
     }
     if (!instructions.trim()) {
       setError("Enter assignment instructions.");
-      return;
+      return false;
     }
     setError("");
-    setHolding(true);
-    holdTimer.current = setTimeout(() => {
-      holdTimer.current = null;
-      setHolding(false);
-      void submit();
-    }, 2000);
+    return true;
   }
-
-  function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
-    if (event.button === 0) startHold();
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();
-      startHold();
-    }
-  }
-
-  function onKeyUp(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === " " || event.key === "Enter") cancelHold();
-  }
-
-  useEffect(
-    () => () => {
-      if (holdTimer.current) clearTimeout(holdTimer.current);
-    },
-    [],
-  );
 
   return (
     <div className="modal-overlay" role="presentation" onClick={onCancel}>
@@ -338,24 +302,13 @@ function CreateAssignmentModal({
             >
               Cancel
             </button>
-            <button
-              type="button"
-              className={`button button-primary hold-submit${holding || saving ? " is-holding" : ""}`}
-              onPointerDown={onPointerDown}
-              onPointerUp={cancelHold}
-              onPointerLeave={cancelHold}
-              onPointerCancel={cancelHold}
-              onKeyDown={onKeyDown}
-              onKeyUp={onKeyUp}
-              onBlur={cancelHold}
-              disabled={saving}
-              aria-label="Hold for 2 seconds to create assignment"
-            >
-              <span className="hold-submit-progress" aria-hidden="true" />
-              <span className="hold-submit-label" aria-live="polite">
-                {saving ? "Creating…" : holding ? "Keep holding…" : "Hold to create"}
-              </span>
-            </button>
+            <HoldToSubmitButton
+              actionLabel="Hold to create"
+              busy={saving}
+              busyLabel="Creating…"
+              onHold={() => void submit()}
+              onHoldStart={validateBeforeHold}
+            />
           </div>
           <p className="field-hint">Hold the button for 2 seconds to create.</p>
         </form>

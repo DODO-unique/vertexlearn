@@ -26,6 +26,14 @@ export async function updateRedisValue(
   return (await redisClient.set(key, value, options)) === "OK";
 }
 
+export async function incrementRedisCounters(keys: string[]) {
+  if (keys.length === 0) return;
+
+  const transaction = redisClient.multi();
+  for (const key of keys) transaction.incr(key);
+  await transaction.exec();
+}
+
 export async function deleteRedisValue(key: string) {
   return (await redisClient.del(key)) > 0;
 }

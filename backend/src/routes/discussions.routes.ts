@@ -5,6 +5,13 @@ import { auth, allow } from "../middleware/auth.js";
 const router = Router();
 
 router.get(
+  "/courses/:id/announcements",
+  auth,
+  allow("instructor", "admin"),
+  controller.listCourseAnnouncements,
+);
+
+router.get(
   "/courses/:id/discussions",
   auth,
   controller.listDiscussions,

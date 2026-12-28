@@ -231,6 +231,8 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 | POST | `/modules/:id/lectures` | Add lecture upload. |
 | POST | `/courses/:id/enroll` | Enroll current student. |
 | GET | `/enrollments/me` | List enrolled courses and progress. |
+| GET | `/courses/:id/announcements` | List course announcements for its instructor. |
+| POST | `/courses/:id/announcements` | Publish an announcement to enrolled students. |
 | POST | `/lectures/:id/progress` | Update watched seconds or mark complete. |
 | POST | `/lectures/:id/notes` | Add a note. |
 | POST | `/lectures/:id/bookmarks` | Add a bookmark. |
@@ -251,6 +253,8 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 | GET | `/users/me/streak` | Current and longest streak. |
 
 An assignment rubric uses `rubrics: [{ title, maxPoints }]` and `total`; `total` must equal the sum of the rubric items' `maxPoints`.
+
+Publishing an announcement also creates one unread notification per enrolled student and increments `notif:{userId}:unread-int` in Redis.
 
 ### 8.4 Administration
 

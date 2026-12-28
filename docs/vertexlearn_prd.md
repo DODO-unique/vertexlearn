@@ -239,7 +239,8 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| POST | `/assignments` | Create assignment. |
+| GET | `/courses/:id/assignments` | List assignments for an instructor-owned course. |
+| POST | `/assignments` | Create assignment with an optional rubric and deadline. |
 | POST | `/assignments/:id/submit` | Submit file. |
 | PUT | `/submissions/:id/grade` | Grade submission. |
 | POST | `/quizzes` | Create manual quiz. |
@@ -248,6 +249,8 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 | GET | `/recommendations/me` | Rule-based course/topic suggestions. |
 | GET | `/users/me/badges` | Earned badges. |
 | GET | `/users/me/streak` | Current and longest streak. |
+
+An assignment rubric uses `rubrics: [{ title, maxPoints }]` and `total`; `total` must equal the sum of the rubric items' `maxPoints`.
 
 ### 8.4 Administration
 

@@ -5,6 +5,28 @@ import * as coursesRepository from "../repository/courses.repository.js";
 import { asyncRoute } from "../utils/async-route.js";
 import { scalar } from "../utils/scalar.js";
 
+const assignmentRubricSchema = z
+  .object({
+    rubrics: z
+      .array(
+        z.object({
+          title: z.string().trim().min(1),
+          maxPoints: z
+            .number()
+            .int()
+            .positive()
+            .refine(Number.isSafeInteger),
+        }),
+      )
+      .min(1),
+    total: z.number().int().positive().refine(Number.isSafeInteger),
+  })
+  .refine(
+    ({ rubrics, total }) =>
+      rubrics.reduce((sum, item) => sum + item.maxPoints, 0) === total,
+    { message: "Rubric total must equal the sum of its maximum marks." },
+  );
+
 export const enrollCourse = asyncRoute(async (req, res) => {
   const enrollment = await learningRepository.enrollUser(
     req.user!.id,
@@ -68,7 +90,7 @@ export const createAssignment = asyncRoute(async (req, res) => {
       courseId: z.string().uuid(),
       title: z.string().min(2),
       instructions: z.string().min(1),
-      rubric: z.json().optional(),
+      rubric: assignmentRubricSchema.optional(),
       dueDate: z.coerce.date().optional(),
     })
     .parse(req.body);
@@ -86,6 +108,18 @@ export const createAssignment = asyncRoute(async (req, res) => {
     dueDate: input.dueDate,
   });
   res.status(201).json(assignment);
+});
+
+export const listCourseAssignments = asyncRoute(async (req, res) => {
+  const courseId = z.string().uuid().parse(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await courseOwner(courseId, req.user!.id))
+  )
+    return res.status(403).end();
+
+  const assignments = await learningRepository.listCourseAssignments(courseId);
+  res.json(assignments);
 });
 
 export const submitAssignment = asyncRoute(async (req, res) => {

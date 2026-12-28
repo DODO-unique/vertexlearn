@@ -3,12 +3,24 @@ import type { RouteObject } from "react-router";
 import RootLayout from "../layouts/RootLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import InstructorLayout from "../layouts/InstructorLayout";
+import CourseWorkspaceLayout from "../layouts/CourseWorkspaceLayout";
+import ModuleWorkspaceLayout from "../layouts/ModuleWorkspaceLayout";
+import PenLayout from "../layouts/PenLayout";
 import CatalogPage from "../pages/student/CatalogPage";
 import MyLearningPage from "../pages/student/MyLearningPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import InstructorCoursesPage from "../pages/instructor/InstructorCoursesPage";
-import CourseWorkspacePage from "../pages/instructor/CourseWorkspacePage";
+import OverviewPage from "../pages/instructor/workspace/OverviewPage";
+import ModulesPage from "../pages/instructor/workspace/ModulesPage";
+import ModuleOverviewPage from "../pages/instructor/workspace/ModuleOverviewPage";
+import ModulePerformancePage from "../pages/instructor/workspace/ModulePerformancePage";
+import PenLessonsPage from "../pages/instructor/workspace/PenLessonsPage";
+import PenQuizzesPage from "../pages/instructor/workspace/PenQuizzesPage";
+import AssessmentsPage from "../pages/instructor/workspace/AssessmentsPage";
+import AnnouncementsPage from "../pages/instructor/workspace/AnnouncementsPage";
+import StatisticsPage from "../pages/instructor/workspace/StatisticsPage";
+import EditCoursePage from "../pages/instructor/workspace/EditCoursePage";
 import AdminPage from "../pages/admin/AdminPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import { RequireAuth, RequireRole } from "./guards";
@@ -45,7 +57,36 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <Navigate to="courses" replace /> },
           { path: "courses", element: <InstructorCoursesPage /> },
-          { path: "courses/:courseId", element: <CourseWorkspacePage /> },
+          {
+            path: "courses/:courseId",
+            element: <CourseWorkspaceLayout />,
+            children: [
+              { index: true, element: <OverviewPage /> },
+              { path: "modules", element: <ModulesPage /> },
+              {
+                path: "modules/:moduleId",
+                element: <ModuleWorkspaceLayout />,
+                children: [
+                  { index: true, element: <Navigate to="overview" replace /> },
+                  { path: "overview", element: <ModuleOverviewPage /> },
+                  { path: "performance", element: <ModulePerformancePage /> },
+                ],
+              },
+              {
+                path: "modules/:moduleId/pen",
+                element: <PenLayout />,
+                children: [
+                  { index: true, element: <Navigate to="lessons" replace /> },
+                  { path: "lessons", element: <PenLessonsPage /> },
+                  { path: "quizzes", element: <PenQuizzesPage /> },
+                ],
+              },
+              { path: "assessments", element: <AssessmentsPage /> },
+              { path: "announcements", element: <AnnouncementsPage /> },
+              { path: "statistics", element: <StatisticsPage /> },
+              { path: "edit", element: <EditCoursePage /> },
+            ],
+          },
         ],
       },
       {

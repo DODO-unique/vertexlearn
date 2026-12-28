@@ -12,7 +12,47 @@ export type Course = {
   category?: string;
   difficulty?: string;
   thumbnail_url?: string;
+  price?: string | number;
   status?: string;
   instructor_name?: string;
   progress_percent?: string;
+};
+
+export type Module = {
+  id: string;
+  course_id: string;
+  title: string;
+  order_index: number;
+  lesson_count: number;
+  quiz_count: number;
+};
+
+export type QuizOption = {
+  id: string;
+  option_text: string | null;
+  is_correct: boolean | null;
+};
+
+export type QuizQuestion = {
+  id: string;
+  question_text: string | null;
+  question_type: string | null;
+  order_index: number | null;
+  quiz_options: QuizOption[];
+};
+
+export type LessonQuiz = {
+  id: string;
+  title: string | null;
+  questions: QuizQuestion[];
+};
+
+export type Lecture = {
+  id: string;
+  module_id: string | null;
+  title: string;
+  video_url: string | null;
+  order_index: number;
+  resource_urls: string[];
+  quiz: LessonQuiz | null;
 };

@@ -13,6 +13,13 @@ router.get(
   controller.listMyCourses,
 );
 
+router.get(
+  "/instructor/courses/:id",
+  auth,
+  allow("instructor", "admin"),
+  controller.getMyCourse,
+);
+
 router.get("/courses/:id", controller.getCourse);
 
 router.post(
@@ -36,11 +43,67 @@ router.post(
   controller.createModule,
 );
 
+router.get(
+  "/instructor/courses/:id/modules",
+  auth,
+  allow("instructor", "admin"),
+  controller.listModules,
+);
+
+router.put(
+  "/instructor/courses/:id/modules/order",
+  auth,
+  allow("instructor", "admin"),
+  controller.reorderModules,
+);
+
+router.put(
+  "/modules/:id",
+  auth,
+  allow("instructor", "admin"),
+  controller.updateModule,
+);
+
+router.delete(
+  "/modules/:id",
+  auth,
+  allow("instructor", "admin"),
+  controller.deleteModule,
+);
+
+router.get(
+  "/modules/:id/lectures",
+  auth,
+  allow("instructor", "admin"),
+  controller.listLectures,
+);
+
+router.put(
+  "/modules/:id/lectures/order",
+  auth,
+  allow("instructor", "admin"),
+  controller.reorderLectures,
+);
+
 router.post(
   "/modules/:id/lectures",
   auth,
   allow("instructor", "admin"),
   controller.createLecture,
+);
+
+router.put(
+  "/lectures/:id",
+  auth,
+  allow("instructor", "admin"),
+  controller.updateLecture,
+);
+
+router.delete(
+  "/lectures/:id",
+  auth,
+  allow("instructor", "admin"),
+  controller.deleteLecture,
 );
 
 export default router;

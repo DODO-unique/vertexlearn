@@ -52,6 +52,20 @@ router.post(
   controller.createQuiz,
 );
 
+router.put(
+  "/lectures/:id/quiz",
+  auth,
+  allow("instructor", "admin"),
+  controller.upsertLectureQuiz,
+);
+
+router.delete(
+  "/lectures/:id/quiz",
+  auth,
+  allow("instructor", "admin"),
+  controller.deleteLectureQuiz,
+);
+
 router.post(
   "/quizzes/:id/attempt",
   auth,

@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { courseOwner } from "../repository/course.repository.js";
+import {
+  courseOwner,
+  lectureOwner,
+  moduleOwner,
+} from "../repository/course.repository.js";
 import * as coursesRepository from "../repository/courses.repository.js";
 import { asyncRoute } from "../utils/async-route.js";
 import { scalar } from "../utils/scalar.js";
@@ -28,6 +32,23 @@ export const listCourses = asyncRoute(async (req, res) => {
 export const listMyCourses = asyncRoute(async (req, res) => {
   const courses = await coursesRepository.listInstructorCourses(req.user!.id);
   res.json(courses.map((course) => scalar(course)));
+});
+
+export const getMyCourse = asyncRoute(async (req, res) => {
+  const courseId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await courseOwner(courseId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this course" },
+    });
+  const course = await coursesRepository.findCourseById(courseId);
+  if (!course)
+    return res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Course not found" } });
+  res.json(scalar(course));
 });
 
 export const getCourse = asyncRoute(async (req, res) => {
@@ -108,7 +129,9 @@ export const createModule = asyncRoute(async (req, res) => {
     !req.user!.roles.includes("admin") &&
     !(await courseOwner(courseId, req.user!.id))
   )
-    return res.status(403).end();
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this course" },
+    });
   const input = z
     .object({
       title: z.string().min(2),
@@ -124,6 +147,14 @@ export const createModule = asyncRoute(async (req, res) => {
 });
 
 export const createLecture = asyncRoute(async (req, res) => {
+  const moduleId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await moduleOwner(moduleId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this module" },
+    });
   const input = z
     .object({
       title: z.string().min(2),
@@ -135,8 +166,164 @@ export const createLecture = asyncRoute(async (req, res) => {
     })
     .parse(req.body);
   const lecture = await coursesRepository.createLecture({
-    moduleId: req.params.id,
+    moduleId,
     ...input,
   });
   res.status(201).json(lecture);
+});
+
+export const listModules = asyncRoute(async (req, res) => {
+  const courseId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await courseOwner(courseId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this course" },
+    });
+  const modules = await coursesRepository.listModulesWithCounts(courseId);
+  res.json(
+    modules.map(({ _count, ...module }) => ({
+      ...scalar(module),
+      lesson_count: _count.lectures,
+      quiz_count: _count.quizzes,
+    })),
+  );
+});
+
+export const updateModule = asyncRoute(async (req, res) => {
+  const moduleId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await moduleOwner(moduleId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this module" },
+    });
+  const input = z.object({ title: z.string().min(2) }).parse(req.body);
+  const module = await coursesRepository.updateModule(moduleId, {
+    title: input.title,
+  });
+  res.json(scalar(module));
+});
+
+export const deleteModule = asyncRoute(async (req, res) => {
+  const moduleId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await moduleOwner(moduleId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this module" },
+    });
+  const module = await coursesRepository.findModule(moduleId);
+  if (!module)
+    return res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Module not found" } });
+  await coursesRepository.deleteModule(moduleId);
+  res.status(204).end();
+});
+
+export const reorderModules = asyncRoute(async (req, res) => {
+  const courseId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await courseOwner(courseId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this course" },
+    });
+  const input = z
+    .object({ order: z.array(z.string().uuid()) })
+    .parse(req.body);
+  await coursesRepository.setModuleOrder(courseId, input.order);
+  res.status(204).end();
+});
+
+export const listLectures = asyncRoute(async (req, res) => {
+  const moduleId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await moduleOwner(moduleId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this module" },
+    });
+  const lectures = await coursesRepository.listLecturesWithQuiz(moduleId);
+  res.json(
+    lectures.map(({ quizzes, ...lecture }) => {
+      const quiz = quizzes[0];
+      return {
+        ...scalar(lecture),
+        quiz: quiz
+          ? {
+              id: quiz.id,
+              title: quiz.title,
+              questions: quiz.quiz_questions,
+            }
+          : null,
+      };
+    }),
+  );
+});
+
+export const updateLecture = asyncRoute(async (req, res) => {
+  const lectureId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await lectureOwner(lectureId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this lesson" },
+    });
+  const input = z
+    .object({
+      title: z.string().min(2).optional(),
+      videoUrl: z.string().url().nullable().optional(),
+      resourceUrls: z.array(z.string().url()).optional(),
+    })
+    .parse(req.body);
+  const lecture = await coursesRepository.updateLecture(lectureId, {
+    ...(input.title !== undefined && { title: input.title }),
+    ...(input.videoUrl !== undefined && { video_url: input.videoUrl }),
+    ...(input.resourceUrls !== undefined && {
+      resource_urls: input.resourceUrls,
+    }),
+  });
+  res.json(scalar(lecture));
+});
+
+export const deleteLecture = asyncRoute(async (req, res) => {
+  const lectureId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await lectureOwner(lectureId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this lesson" },
+    });
+  const lecture = await coursesRepository.findLecture(lectureId);
+  if (!lecture)
+    return res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Lesson not found" } });
+  await coursesRepository.deleteLecture(lectureId);
+  res.status(204).end();
+});
+
+export const reorderLectures = asyncRoute(async (req, res) => {
+  const moduleId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await moduleOwner(moduleId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this module" },
+    });
+  const input = z
+    .object({ order: z.array(z.string().uuid()) })
+    .parse(req.body);
+  await coursesRepository.setLectureOrder(moduleId, input.order);
+  res.status(204).end();
 });

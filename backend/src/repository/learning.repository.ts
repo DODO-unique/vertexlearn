@@ -212,6 +212,79 @@ export function createQuiz(input: {
   });
 }
 
+export function upsertLectureQuiz(input: {
+  lectureId: string;
+  moduleId: string;
+  title: string;
+  questions: Array<{
+    questionText: string;
+    questionType: string;
+    options: Array<{ optionText: string; isCorrect: boolean }>;
+  }>;
+}) {
+  return prisma.$transaction(async (transaction) => {
+    const questions = input.questions.map((question, order_index) => ({
+      question_text: question.questionText,
+      question_type: question.questionType,
+      order_index,
+      quiz_options: {
+        create: question.options.map((option) => ({
+          option_text: option.optionText,
+          is_correct: option.isCorrect,
+        })),
+      },
+    }));
+    const include = {
+      quiz_questions: { include: { quiz_options: true } },
+    } as const;
+    const existing = await transaction.quizzes.findFirst({
+      where: { generated_from_lecture_id: input.lectureId },
+      select: { id: true },
+    });
+
+    if (!existing)
+      return transaction.quizzes.create({
+        data: {
+          module_id: input.moduleId,
+          generated_from_lecture_id: input.lectureId,
+          title: input.title,
+          quiz_questions: { create: questions },
+        },
+        include,
+      });
+
+    await transaction.quiz_attempts.deleteMany({
+      where: { quiz_id: existing.id },
+    });
+    await transaction.quiz_questions.deleteMany({
+      where: { quiz_id: existing.id },
+    });
+    return transaction.quizzes.update({
+      where: { id: existing.id },
+      data: {
+        module_id: input.moduleId,
+        title: input.title,
+        quiz_questions: { create: questions },
+      },
+      include,
+    });
+  });
+}
+
+export function deleteLectureQuiz(lectureId: string) {
+  return prisma.$transaction(async (transaction) => {
+    const quizzes = await transaction.quizzes.findMany({
+      where: { generated_from_lecture_id: lectureId },
+      select: { id: true },
+    });
+    const quizIds = quizzes.map(({ id }) => id);
+    await transaction.quiz_attempts.deleteMany({
+      where: { quiz_id: { in: quizIds } },
+    });
+    await transaction.quizzes.deleteMany({ where: { id: { in: quizIds } } });
+  });
+}
+
 export function createQuizAttempt(quizId: string, userId: string) {
   return prisma.quiz_attempts.create({
     data: { quiz_id: quizId, user_id: userId },

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import * as learningRepository from "../repository/learning.repository.js";
-import { courseOwner } from "../repository/course.repository.js";
+import { courseOwner, lectureOwner } from "../repository/course.repository.js";
+import * as coursesRepository from "../repository/courses.repository.js";
 import { asyncRoute } from "../utils/async-route.js";
 import { scalar } from "../utils/scalar.js";
 
@@ -138,6 +139,70 @@ export const createQuiz = asyncRoute(async (req, res) => {
     questions: input.questions,
   });
   res.status(201).json(quiz);
+});
+
+export const upsertLectureQuiz = asyncRoute(async (req, res) => {
+  const lectureId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await lectureOwner(lectureId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this lesson" },
+    });
+  const lecture = await coursesRepository.findLecture(lectureId);
+  if (!lecture)
+    return res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Lesson not found" } });
+  if (!lecture.module_id)
+    return res.status(400).json({
+      error: { code: "VALIDATION_ERROR", message: "Lesson has no module" },
+    });
+  const input = z
+    .object({
+      title: z.string().min(1).optional(),
+      questions: z
+        .array(
+          z.object({
+            questionText: z.string().min(1),
+            options: z
+              .array(
+                z.object({
+                  optionText: z.string().min(1),
+                  isCorrect: z.boolean(),
+                }),
+              )
+              .min(2),
+          }),
+        )
+        .min(1),
+    })
+    .parse(req.body);
+  const quiz = await learningRepository.upsertLectureQuiz({
+    lectureId,
+    moduleId: lecture.module_id,
+    title: input.title ?? `${lecture.title} quiz`,
+    questions: input.questions.map((question) => ({
+      questionText: question.questionText,
+      questionType: "mcq",
+      options: question.options,
+    })),
+  });
+  res.json(scalar(quiz as unknown as Record<string, unknown>));
+});
+
+export const deleteLectureQuiz = asyncRoute(async (req, res) => {
+  const lectureId = String(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await lectureOwner(lectureId, req.user!.id))
+  )
+    return res.status(403).json({
+      error: { code: "FORBIDDEN", message: "You do not own this lesson" },
+    });
+  await learningRepository.deleteLectureQuiz(lectureId);
+  res.status(204).end();
 });
 
 export const startQuizAttempt = asyncRoute(async (req, res) => {

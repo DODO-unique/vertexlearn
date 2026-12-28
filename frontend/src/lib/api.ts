@@ -1,5 +1,14 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1";
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export async function request(
   path: string,
   options: RequestInit = {},
@@ -15,6 +24,7 @@ export async function request(
   });
   if (response.status === 204) return null;
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error?.message ?? "Request failed");
+  if (!response.ok)
+    throw new ApiError(body.error?.message ?? "Request failed", response.status);
   return body;
 }

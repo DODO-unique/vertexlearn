@@ -307,3 +307,35 @@ create table instructor_requests (
 create unique INDEX unique_pending_instructor_request on instructor_requests (user_id)
 where
   status = 'pending';
+
+
+-- PRIMARY POPULATION QUERIES
+
+-- ADD ROLES ? Why did we not make this a simple enum and apply this to users instead of creating 
+INSERT INTO roles (name)
+VALUES
+    ('student'),
+    ('instructor'),
+    ('admin')
+ON CONFLICT (name) DO NOTHING;
+
+-- Add first user
+INSERT INTO users (
+    full_name,
+    email,
+    password_hash
+)
+VALUES (
+    'Platform Administrator',
+    'admin@vertexlearn.dev',
+    '$2b$12$MgDeOvHBWkjHPJdcaQYWe.1.LR514fjefwavKXlJdLp3dtEZRe7ne'
+)
+RETURNING id;
+
+-- make admin
+INSERT INTO user_roles (user_id, role_id)
+SELECT
+    '89611c96-e816-455d-b361-a80565e34b60', -- this varies
+    id
+FROM roles
+WHERE name = 'admin';

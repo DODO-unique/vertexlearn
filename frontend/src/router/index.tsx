@@ -12,6 +12,9 @@ import CatalogPage from "../pages/student/CatalogPage";
 import MyLearningPage from "../pages/student/MyLearningPage";
 import StudentOverviewPage from "../pages/student/workspace/OverviewPage";
 import StudentModulesPage from "../pages/student/workspace/ModulesPage";
+import StudentModulePage from "../pages/student/workspace/ModulePage";
+import StudentLessonPage from "../pages/student/workspace/LessonPage";
+import StudentAssessmentsPage from "../pages/student/workspace/AssessmentsPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import InstructorCoursesPage from "../pages/instructor/InstructorCoursesPage";
@@ -65,7 +68,15 @@ export const routes: RouteObject[] = [
             element: <StudentOverviewPage />,
           },
           { path: "modules", element: <StudentModulesPage /> },
-          { path: "assessments", element: <ComingSoon title="Assessments" /> },
+          {
+            path: "modules/:moduleId",
+            element: <StudentModulePage />,
+          },
+          {
+            path: "modules/:moduleId/lessons/:lessonId",
+            element: <StudentLessonPage />,
+          },
+          { path: "assessments", element: <StudentAssessmentsPage /> },
           {
             path: "announcements",
             element: <ComingSoon title="Announcements" />,

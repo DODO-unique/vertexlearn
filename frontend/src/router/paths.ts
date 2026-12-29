@@ -10,6 +10,10 @@ export const paths = {
       overview: (courseId: string) =>
         `/my-learning/courses/${courseId}/overview`,
       modules: (courseId: string) => `/my-learning/courses/${courseId}/modules`,
+      module: (courseId: string, moduleId: string) =>
+        `/my-learning/courses/${courseId}/modules/${moduleId}`,
+      lesson: (courseId: string, moduleId: string, lessonId: string) =>
+        `/my-learning/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}`,
       assessments: (courseId: string) =>
         `/my-learning/courses/${courseId}/assessments`,
       announcements: (courseId: string) =>

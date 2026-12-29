@@ -131,6 +131,48 @@ export function createNote(input: {
   });
 }
 
+export function listLectureNotes(userId: string, lectureId: string) {
+  return prisma.notes.findMany({
+    where: {
+      user_id: userId,
+      lecture_id: lectureId,
+      timestamp_seconds: { not: null },
+      content: { not: null },
+    },
+    orderBy: [{ timestamp_seconds: "asc" }, { created_at: "asc" }],
+  });
+}
+
+export function updateNote(input: {
+  userId: string;
+  lectureId: string;
+  noteId: string;
+  content: string;
+}) {
+  return prisma.notes.updateMany({
+    where: {
+      id: input.noteId,
+      user_id: input.userId,
+      lecture_id: input.lectureId,
+    },
+    data: { content: input.content },
+  });
+}
+
+export function deleteNote(input: {
+  userId: string;
+  lectureId: string;
+  noteId: string;
+}) {
+  return prisma.notes.deleteMany({
+    where: {
+      id: input.noteId,
+      user_id: input.userId,
+      lecture_id: input.lectureId,
+    },
+  });
+}
+
 export function createBookmark(input: {
   userId: string;
   lectureId: string;
@@ -168,6 +210,22 @@ export function listCourseAssignments(courseId: string) {
     where: { course_id: courseId },
     orderBy: [{ due_date: "asc" }, { title: "asc" }],
   });
+}
+
+export async function isUserEnrolledInCourse(userId: string, courseId: string) {
+  const enrollment = await prisma.enrollments.findFirst({
+    where: { user_id: userId, course_id: courseId },
+    select: { id: true },
+  });
+  return enrollment !== null;
+}
+
+export async function findAssignmentCourseId(assignmentId: string) {
+  const assignment = await prisma.assignments.findUnique({
+    where: { id: assignmentId },
+    select: { course_id: true },
+  });
+  return assignment?.course_id ?? null;
 }
 
 export function createAssignmentSubmission(input: {

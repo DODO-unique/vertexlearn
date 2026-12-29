@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   getAssignmentTotalMarks,
   parseAssignmentRubric,
@@ -8,9 +9,11 @@ import type { Assignment } from "../lib/types";
 export default function AssignmentDetailModal({
   assignment,
   onClose,
+  children,
 }: {
   assignment: Assignment;
   onClose: () => void;
+  children?: ReactNode;
 }) {
   const dueDate = assignment.due_date
     ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
@@ -67,6 +70,7 @@ export default function AssignmentDetailModal({
             </ul>
           </section>
         )}
+        {children}
       </dialog>
     </div>
   );

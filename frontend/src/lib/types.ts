@@ -38,6 +38,17 @@ export type Module = {
   quiz_count: number;
 };
 
+export type CourseModuleSummary = {
+  id: string;
+  title: string;
+  order_index: number;
+  lectures: { id: string; title: string; video_url?: string | null }[];
+};
+
+export type CourseModuleCollection = {
+  modules: CourseModuleSummary[];
+};
+
 export type Assignment = {
   id: string;
   course_id: string | null;
@@ -84,4 +95,10 @@ export type Lecture = {
   order_index: number;
   resource_urls: string[];
   quiz: LessonQuiz | null;
+};
+
+export type LectureNote = {
+  id: string;
+  timestamp_seconds: number;
+  content: string;
 };

@@ -11,6 +11,7 @@ import PenLayout from "../layouts/PenLayout";
 import CatalogPage from "../pages/student/CatalogPage";
 import MyLearningPage from "../pages/student/MyLearningPage";
 import StudentOverviewPage from "../pages/student/workspace/OverviewPage";
+import StudentModulesPage from "../pages/student/workspace/ModulesPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import InstructorCoursesPage from "../pages/instructor/InstructorCoursesPage";
@@ -63,7 +64,7 @@ export const routes: RouteObject[] = [
             path: "overview",
             element: <StudentOverviewPage />,
           },
-          { path: "modules", element: <ComingSoon title="Modules" /> },
+          { path: "modules", element: <StudentModulesPage /> },
           { path: "assessments", element: <ComingSoon title="Assessments" /> },
           {
             path: "announcements",

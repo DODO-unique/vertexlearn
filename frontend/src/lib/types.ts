@@ -38,6 +38,13 @@ export type Module = {
   quiz_count: number;
 };
 
+export type CourseModuleSummary = {
+  id: string;
+  title: string;
+  order_index: number;
+  lectures: { id: string; title: string }[];
+};
+
 export type Assignment = {
   id: string;
   course_id: string | null;

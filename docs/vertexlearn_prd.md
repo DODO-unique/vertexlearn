@@ -49,7 +49,7 @@ Traditional LMS platforms are often passive repositories. Learners consume video
 - JWT authentication and role-based access control.
 - Student dashboard, course catalog, enrollment, and progress tracking.
 - Pre-recorded video playback with resume position and speed control.
-- Notes, bookmarks, assignment submission, and a manual quiz/assessment engine.
+- Timestamped notes for revisiting lesson content, assignment submission, and a manual quiz/assessment engine.
 - Certificates, streaks, badges, and deterministic course/topic suggestions.
 - Instructor course authoring, material upload, announcements, and analytics.
 - Admin panel for user management, course approval, role management, analytics, and moderation.
@@ -81,7 +81,7 @@ Traditional LMS platforms are often passive repositories. Learners consume video
 | FR-S2 | Dashboard shows enrolled courses, progress, and streak counter. | P0 |
 | FR-S3 | Catalog supports category, difficulty, rating filters, and search. | P0 |
 | FR-S4 | Video player supports resume position and playback speed. | P0 |
-| FR-S5 | Create timestamped notes and bookmarks on lectures. | P1 |
+| FR-S5 | Create timestamped notes on lectures to record and revisit lesson content. | P1 |
 | FR-S6 | Upload assignment files before a deadline. | P0 |
 | FR-S7 | Quiz engine supports MCQ, multi-select, and short answer; objective auto-grading. | P0 |
 | FR-S8 | Generate a downloadable certificate on module completion. | P1 |
@@ -139,6 +139,8 @@ PostgreSQL is the system of record. Redis is used only for caching and operation
 ### 7.1 Entities
 
 `users`, `roles`, `user_roles`, `courses`, `modules`, `lectures`, `enrollments`, `lecture_progress`, `notes`, `bookmarks`, `assignments`, `assignment_submissions`, `quizzes`, `quiz_questions`, `quiz_options`, `quiz_attempts`, `quiz_answers`, `certificates`, `badges`, `user_badges`, `streaks`, `recommendations`, `discussion_threads`, `discussion_posts`, `announcements`, `notifications`, `course_approvals`, `payments`, and `audit_logs`.
+
+The existing `bookmarks` table is retained in the database schema but is not used by the student workspace and has no API endpoint. Timestamped notes are the supported way to mark and revisit lesson content.
 
 ### 7.2 Core DDL
 
@@ -234,8 +236,7 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 | GET | `/courses/:id/announcements` | List course announcements for its instructor. |
 | POST | `/courses/:id/announcements` | Publish an announcement to enrolled students. |
 | POST | `/lectures/:id/progress` | Update watched seconds or mark complete. |
-| POST | `/lectures/:id/notes` | Add a note. |
-| POST | `/lectures/:id/bookmarks` | Add a bookmark. |
+| POST | `/lectures/:id/notes` | Add a timestamped note to revisit lesson content. |
 
 ### 8.3 Assignments, Quizzes, and Engagement
 
@@ -376,7 +377,7 @@ Enforce roles in API middleware and ownership in service-layer mutations. The lo
 
 ### Week 2: Learning Core
 
-- Video upload and playback; progress, notes, and bookmarks.
+- Video upload and playback; progress and timestamped notes.
 - Assignments, submission, manual grading.
 - Manual quiz builder, attempts, and objective grading.
 - Certificates, badges, streak job, instructor analytics.

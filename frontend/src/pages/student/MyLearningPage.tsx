@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { Lock, Sparkles } from "lucide-react";
 import { Link } from "react-router";
+import PremiumLock from "../../components/PremiumLock";
 import { request } from "../../lib/api";
 import type { Enrollment } from "../../lib/types";
 import { useAuth } from "../../hooks/useAuth";
@@ -8,6 +10,7 @@ import { paths } from "../../router/paths";
 
 export default function MyLearningPage() {
   const { token, user } = useAuth();
+  const [premiumOpen, setPremiumOpen] = useState(false);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [streak, setStreak] = useState<{
     current_streak: number;
@@ -28,6 +31,30 @@ export default function MyLearningPage() {
       <h2>My learning</h2>
       {user?.roles.includes("student") && !user.roles.includes("instructor") && (
         <InstructorApplication token={token} />
+      )}
+      {user?.roles.includes("student") && (
+        <article className="premium-study-card">
+          <div className="premium-study-card-icon" aria-hidden="true">
+            <Sparkles size={20} />
+          </div>
+          <div className="premium-study-card-copy">
+            <p className="premium-study-card-eyebrow">
+              <Lock size={14} aria-hidden="true" /> Locked feature
+            </p>
+            <h3>Premium Study Tools</h3>
+            <p>
+              New ways to support your learning are on the way. Take a preview
+              of what’s planned.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="button premium-study-card-action"
+            onClick={() => setPremiumOpen(true)}
+          >
+            Learn more
+          </button>
+        </article>
       )}
       <p>
         Current streak: {streak?.current_streak ?? 0} days · Longest:{" "}
@@ -66,6 +93,9 @@ export default function MyLearningPage() {
         </ul>
       ) : (
         <p>No badges yet.</p>
+      )}
+      {premiumOpen && (
+        <PremiumLock onClose={() => setPremiumOpen(false)} />
       )}
     </section>
   );

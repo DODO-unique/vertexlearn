@@ -3,31 +3,162 @@ import * as notificationsRepository from "./notifications.repository.js";
 import { prisma } from "./prisma.js";
 
 export async function getInstructorCourseAnalytics(courseId: string) {
-  const [enrollments, quizAttempts, lectureProgress] = await Promise.all([
-    prisma.enrollments.aggregate({
-      where: { course_id: courseId },
-      _avg: { progress_percent: true },
-    }),
-    prisma.quiz_attempts.aggregate({
-      where: {
-        quizzes: {
-          is: {
-            modules: { is: { course_id: courseId } },
+  const [enrollments, quizAttempts, lectureProgress, modules, enrollmentCount] =
+    await Promise.all([
+      prisma.enrollments.aggregate({
+        where: { course_id: courseId },
+        _avg: { progress_percent: true },
+      }),
+      prisma.quiz_attempts.aggregate({
+        where: {
+          quizzes: {
+            is: {
+              modules: { is: { course_id: courseId } },
+            },
           },
         },
-      },
-      _avg: { score: true },
-    }),
-    prisma.lecture_progress.aggregate({
-      where: { enrollments: { is: { course_id: courseId } } },
-      _avg: { watched_seconds: true },
-    }),
-  ]);
+        _avg: { score: true },
+      }),
+      prisma.lecture_progress.aggregate({
+        where: { enrollments: { is: { course_id: courseId } } },
+        _avg: { watched_seconds: true },
+      }),
+      prisma.modules.findMany({
+        where: { course_id: courseId },
+        orderBy: { order_index: "asc" },
+        select: {
+          id: true,
+          title: true,
+          order_index: true,
+          lectures: {
+            orderBy: { order_index: "asc" },
+            select: {
+              id: true,
+              title: true,
+              order_index: true,
+              quizzes: { select: { id: true } },
+            },
+          },
+        },
+      }),
+      prisma.enrollments.count({ where: { course_id: courseId } }),
+    ]);
+
+  const lectureIds = modules.flatMap((module) =>
+    module.lectures.map((lecture) => lecture.id),
+  );
+  const quizIds = modules.flatMap((module) =>
+    module.lectures.flatMap((lecture) =>
+      lecture.quizzes.map((quiz) => quiz.id),
+    ),
+  );
+  const [progressByLecture, completedByLecture, attemptsByQuiz] =
+    await Promise.all([
+      prisma.lecture_progress.groupBy({
+        by: ["lecture_id"],
+        where: {
+          lecture_id: { in: lectureIds },
+          enrollments: { is: { course_id: courseId } },
+        },
+        _avg: { watched_seconds: true },
+        _count: { _all: true },
+      }),
+      prisma.lecture_progress.groupBy({
+        by: ["lecture_id"],
+        where: {
+          lecture_id: { in: lectureIds },
+          completed: true,
+          enrollments: { is: { course_id: courseId } },
+        },
+        _count: { _all: true },
+      }),
+      prisma.quiz_attempts.groupBy({
+        by: ["quiz_id"],
+        where: { quiz_id: { in: quizIds } },
+        _avg: { score: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+  const progressByLectureId = new Map(
+    progressByLecture.flatMap((row) =>
+      row.lecture_id
+        ? [
+            [
+              row.lecture_id,
+              {
+                averageWatchedSeconds: row._avg.watched_seconds,
+                progressCount: row._count._all,
+              },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+  const completedByLectureId = new Map(
+    completedByLecture.flatMap((row) =>
+      row.lecture_id ? [[row.lecture_id, row._count._all] as const] : [],
+    ),
+  );
+  const attemptsByQuizId = new Map(
+    attemptsByQuiz.flatMap((row) =>
+      row.quiz_id
+        ? [
+            [
+              row.quiz_id,
+              { averageScore: row._avg.score, attemptCount: row._count._all },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
 
   return {
     average_progress: enrollments._avg.progress_percent ?? 0,
     average_quiz_score: quizAttempts._avg.score ?? 0,
     average_time_on_task: String(lectureProgress._avg.watched_seconds ?? 0),
+    modules: modules.map((module) => ({
+      id: module.id,
+      title: module.title,
+      order_index: module.order_index,
+      lessons: module.lectures.map((lecture) => {
+        const progress = progressByLectureId.get(lecture.id);
+        const quizAttempts = lecture.quizzes.flatMap((quiz) => {
+          const attempts = attemptsByQuizId.get(quiz.id);
+          return attempts ? [attempts] : [];
+        });
+        const totalAttempts = quizAttempts.reduce(
+          (total, quiz) => total + quiz.attemptCount,
+          0,
+        );
+        const learnerCount = progress?.progressCount ?? 0;
+        const completedCount = completedByLectureId.get(lecture.id) ?? 0;
+        const averageLessonQuizScore = totalAttempts
+          ? quizAttempts.reduce(
+              (total, quiz) =>
+                total +
+                Number(quiz.averageScore ?? 0) * quiz.attemptCount,
+              0,
+            ) / totalAttempts
+          : null;
+
+        return {
+          id: lecture.id,
+          title: lecture.title,
+          order_index: lecture.order_index,
+          learner_count: learnerCount,
+          completion_rate: enrollmentCount
+            ? (100 * completedCount) / enrollmentCount
+            : null,
+          dropoff_rate: learnerCount
+            ? (100 * (learnerCount - completedCount)) / learnerCount
+            : null,
+          average_watched_seconds: progress?.averageWatchedSeconds ?? null,
+          average_quiz_score: averageLessonQuizScore,
+          quiz_attempt_count: totalAttempts,
+        };
+      }),
+    })),
   };
 }
 

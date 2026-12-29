@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import ReactPlayer from "react-player";
 import { Link, useParams } from "react-router";
-import { request } from "../../../lib/api";
+import { ApiError, request } from "../../../lib/api";
 import type {
   CourseModuleCollection,
   Enrollment,
   LectureNote,
+  QuizAttemptResult,
+  StudentLessonQuiz,
 } from "../../../lib/types";
 import { useAuth } from "../../../hooks/useAuth";
 import { paths } from "../../../router/paths";
@@ -19,6 +21,7 @@ type LessonState =
       title: string;
       videoUrl: string | null;
       notes: LectureNote[];
+      quiz: StudentLessonQuiz | null;
     };
 
 export default function StudentLessonPage() {
@@ -57,6 +60,12 @@ function CourseLesson({
   const [editingContent, setEditingContent] = useState("");
   const [saving, setSaving] = useState(false);
   const [notesError, setNotesError] = useState("");
+  const [selectedAnswers, setSelectedAnswers] = useState<
+    Record<string, string[]>
+  >({});
+  const [quizResult, setQuizResult] = useState<QuizAttemptResult | null>(null);
+  const [submittingQuiz, setSubmittingQuiz] = useState(false);
+  const [quizError, setQuizError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -78,17 +87,24 @@ function CourseLesson({
           setState({ status: "notfound" });
           return;
         }
-        const notes = (await request(
-          `/lectures/${lessonId}/notes`,
-          {},
-          token,
-        )) as LectureNote[];
+        const [notes, quiz] = await Promise.all([
+          request(`/lectures/${lessonId}/notes`, {}, token) as Promise<
+            LectureNote[]
+          >,
+          request(`/lectures/${lessonId}/quiz`, {}, token)
+            .then((response) => response as StudentLessonQuiz)
+            .catch((error: unknown) => {
+              if (error instanceof ApiError && error.status === 404) return null;
+              throw error;
+            }),
+        ]);
         if (active) {
           setState({
             status: "ready",
             title: lesson.title,
             videoUrl: lesson.video_url ?? null,
             notes,
+            quiz,
           });
         }
       } catch (error) {
@@ -191,6 +207,61 @@ function CourseLesson({
 
   function seekTo(seconds: number) {
     if (videoRef.current) videoRef.current.currentTime = seconds;
+  }
+
+  async function submitQuiz(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (state.status !== "ready" || !state.quiz || submittingQuiz) return;
+
+    setSubmittingQuiz(true);
+    setQuizError("");
+    try {
+      const attempt = (await request(
+        `/quizzes/${state.quiz.id}/attempt`,
+        { method: "POST" },
+        token,
+      )) as { id: string };
+      const result = (await request(
+        `/attempts/${attempt.id}/submit`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            answers: state.quiz.questions.map((question) => ({
+              questionId: question.id,
+              selectedOptionIds: selectedAnswers[question.id] ?? [],
+            })),
+          }),
+        },
+        token,
+      )) as QuizAttemptResult;
+      setQuizResult(result);
+    } catch (error) {
+      setQuizError((error as Error).message);
+    } finally {
+      setSubmittingQuiz(false);
+    }
+  }
+
+  function retakeQuiz() {
+    setSelectedAnswers({});
+    setQuizResult(null);
+    setQuizError("");
+  }
+
+  function toggleQuizOption(questionId: string, optionId: string) {
+    setSelectedAnswers((answers) => {
+      const current = answers[questionId] ?? [];
+      const question = state.status === "ready"
+        ? state.quiz?.questions.find((item) => item.id === questionId)
+        : undefined;
+      const selected =
+        question?.question_type === "multi_select"
+          ? current.includes(optionId)
+            ? current.filter((id) => id !== optionId)
+            : [...current, optionId]
+          : [optionId];
+      return { ...answers, [questionId]: selected };
+    });
   }
 
   return (
@@ -403,8 +474,181 @@ function CourseLesson({
                       ))}
                     </ul>
                   )}
+
                 </aside>
               </div>
+            )}
+            {activeTab === "quiz" && (
+              <section className="lesson-quiz">
+                {!state.quiz || state.quiz.questions.length === 0 ? (
+                  <p>This lesson doesn’t have a quiz yet.</p>
+                ) : (
+                  <>
+                    <h3>{state.quiz.title || "Quiz"}</h3>
+                    {quizResult ? (
+                      <div className="lesson-quiz-results">
+                        <div
+                          className="lesson-quiz-result-summary"
+                          role="status"
+                        >
+                          <h4>Your results</h4>
+                          <p>
+                            Correct: {quizResult.graded} / {quizResult.total}
+                          </p>
+                          <p>
+                            Missed: {quizResult.total - quizResult.graded}
+                          </p>
+                          <p>Score: {Math.round(quizResult.score)}%</p>
+                          <button
+                            type="button"
+                            className="button"
+                            onClick={retakeQuiz}
+                          >
+                            Retake quiz
+                          </button>
+                        </div>
+                        <div className="lesson-quiz-questions">
+                          {state.quiz.questions.map((question, index) => {
+                            const result = quizResult.questionResults.find(
+                              (item) => item.questionId === question.id,
+                            );
+                            const selectedOptionIds =
+                              result?.selectedOptionIds ??
+                              selectedAnswers[question.id] ??
+                              [];
+                            const attempted = selectedOptionIds.length > 0;
+                            const cardStatus =
+                              !attempted || result?.isCorrect == null
+                                ? ""
+                                : result.isCorrect
+                                  ? " lesson-quiz-card--correct"
+                                  : " lesson-quiz-card--incorrect";
+                            return (
+                              <fieldset
+                                className={`lesson-quiz-card${cardStatus}`}
+                                key={question.id}
+                              >
+                                <legend>
+                                  {index + 1}. {question.question_text}
+                                </legend>
+                                {question.quiz_options.map((option) => {
+                                  const optionStatus =
+                                    !attempted || !result
+                                      ? ""
+                                      : result.correctOptionIds.includes(
+                                            option.id,
+                                          )
+                                        ? " lesson-quiz-option--correct"
+                                        : selectedOptionIds.includes(option.id)
+                                          ? " lesson-quiz-option--incorrect"
+                                          : "";
+                                  return (
+                                    <div
+                                      className={`lesson-quiz-option${optionStatus}`}
+                                      key={option.id}
+                                    >
+                                      <input
+                                        type={
+                                          question.question_type === "multi_select"
+                                            ? "checkbox"
+                                            : "radio"
+                                        }
+                                        name={`result-${question.id}`}
+                                        id={`quiz-result-${question.id}-${option.id}`}
+                                        checked={selectedOptionIds.includes(
+                                          option.id,
+                                        )}
+                                        disabled
+                                        readOnly
+                                      />
+                                      <label
+                                        className="lesson-quiz-option-label"
+                                        htmlFor={`quiz-result-${question.id}-${option.id}`}
+                                      >
+                                        {option.option_text}
+                                      </label>
+                                    </div>
+                                  );
+                                })}
+                                {!attempted && (
+                                  <p className="lesson-quiz-unanswered">
+                                    Not attempted
+                                  </p>
+                                )}
+                              </fieldset>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <form onSubmit={(event) => void submitQuiz(event)}>
+                        <div className="lesson-quiz-questions">
+                          {state.quiz.questions.map((question, index) => (
+                            <fieldset
+                              className="lesson-quiz-card"
+                              key={question.id}
+                            >
+                              <legend>
+                                {index + 1}. {question.question_text}
+                              </legend>
+                              <p className="lesson-quiz-hint">
+                                {question.question_type === "multi_select"
+                                  ? "Select all that apply."
+                                  : "Select one answer."}
+                              </p>
+                              {question.quiz_options.map((option) => (
+                                <div
+                                  className={`lesson-quiz-option${
+                                    selectedAnswers[question.id]?.includes(
+                                      option.id,
+                                    )
+                                      ? " lesson-quiz-option--selected"
+                                      : ""
+                                  }`}
+                                  key={option.id}
+                                >
+                                  <input
+                                    type={
+                                      question.question_type === "multi_select"
+                                        ? "checkbox"
+                                        : "radio"
+                                    }
+                                    name={`question-${question.id}`}
+                                    id={`quiz-option-${question.id}-${option.id}`}
+                                    value={option.id}
+                                    checked={
+                                      selectedAnswers[question.id]?.includes(
+                                        option.id,
+                                      ) ?? false
+                                    }
+                                    onChange={() =>
+                                      toggleQuizOption(question.id, option.id)
+                                    }
+                                  />
+                                  <label
+                                    className="lesson-quiz-option-label"
+                                    htmlFor={`quiz-option-${question.id}-${option.id}`}
+                                  >
+                                    {option.option_text}
+                                  </label>
+                                </div>
+                              ))}
+                            </fieldset>
+                          ))}
+                        </div>
+                        {quizError && <p role="alert">{quizError}</p>}
+                        <button
+                          type="submit"
+                          className="button button-primary"
+                          disabled={submittingQuiz}
+                        >
+                          {submittingQuiz ? "Submitting…" : "Submit answers"}
+                        </button>
+                      </form>
+                    )}
+                  </>
+                )}
+              </section>
             )}
           </div>
         </>

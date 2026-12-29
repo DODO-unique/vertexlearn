@@ -175,20 +175,6 @@ export function deleteNote(input: {
   });
 }
 
-export function createBookmark(input: {
-  userId: string;
-  lectureId: string;
-  timestampSeconds: number;
-}) {
-  return prisma.bookmarks.create({
-    data: {
-      user_id: input.userId,
-      lecture_id: input.lectureId,
-      timestamp_seconds: input.timestampSeconds,
-    },
-  });
-}
-
 export function createAssignment(input: {
   courseId: string;
   title: string;
@@ -232,6 +218,24 @@ export function listCourseAssignmentSubmissions(courseId: string) {
         candidate_name: users?.full_name ?? "Unknown learner",
       })),
     );
+}
+
+export function listUserCourseAssignmentSubmissions(
+  userId: string,
+  courseId: string,
+) {
+  return prisma.assignment_submissions.findMany({
+    where: { user_id: userId, assignments: { is: { course_id: courseId } } },
+    select: {
+      id: true,
+      assignment_id: true,
+      file_url: true,
+      submitted_at: true,
+      grade: true,
+      feedback: true,
+    },
+    orderBy: { submitted_at: "desc" },
+  });
 }
 
 export function findAssignmentSubmissionForGrading(id: string) {
@@ -421,6 +425,22 @@ export function createQuizAttempt(quizId: string, userId: string) {
   });
 }
 
+export function findLectureQuiz(lectureId: string) {
+  return prisma.quizzes.findFirst({
+    where: { generated_from_lecture_id: lectureId },
+    include: {
+      quiz_questions: {
+        orderBy: { order_index: "asc" },
+        include: {
+          quiz_options: {
+            select: { id: true, option_text: true },
+          },
+        },
+      },
+    },
+  });
+}
+
 export async function submitQuizAttempt(input: {
   attemptId: string;
   userId: string;
@@ -439,6 +459,12 @@ export async function submitQuizAttempt(input: {
 
     let graded = 0;
     let total = 0;
+    const questionResults: Array<{
+      questionId: string;
+      selectedOptionIds: string[];
+      correctOptionIds: string[];
+      isCorrect: boolean | null;
+    }> = [];
     for (const answer of input.answers) {
       const question = await transaction.quiz_questions.findFirst({
         where: { id: answer.questionId, quiz_id: attempt.quiz_id },
@@ -453,15 +479,23 @@ export async function submitQuizAttempt(input: {
       if (!question) continue;
 
       let isCorrect: boolean | null = null;
+      let correctOptionIds: string[] = [];
       if (question.question_type !== "short_answer") {
-        const correctIds = question.quiz_options
+        correctOptionIds = question.quiz_options
           .map(({ id }) => id)
           .sort();
         const selectedIds = [...answer.selectedOptionIds].sort();
-        isCorrect = correctIds.join() === selectedIds.join();
+        isCorrect = correctOptionIds.join() === selectedIds.join();
         total++;
         if (isCorrect) graded++;
       }
+
+      questionResults.push({
+        questionId: answer.questionId,
+        selectedOptionIds: answer.selectedOptionIds,
+        correctOptionIds,
+        isCorrect,
+      });
 
       await transaction.quiz_answers.create({
         data: {
@@ -479,7 +513,7 @@ export async function submitQuizAttempt(input: {
       where: { id: input.attemptId },
       data: { score, submitted_at: new Date() },
     });
-    return { score, graded, total };
+    return { score, graded, total, questionResults };
   });
 }
 

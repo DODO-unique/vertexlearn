@@ -49,6 +49,28 @@ export type CourseModuleCollection = {
   modules: CourseModuleSummary[];
 };
 
+export type InstructorCourseAnalytics = {
+  average_progress: number | string;
+  average_quiz_score: number | string;
+  average_time_on_task: number | string;
+  modules: {
+    id: string;
+    title: string;
+    order_index: number;
+    lessons: {
+      id: string;
+      title: string;
+      order_index: number;
+      learner_count: number;
+      completion_rate: number | null;
+      dropoff_rate: number | null;
+      average_watched_seconds: number | null;
+      average_quiz_score: number | null;
+      quiz_attempt_count: number;
+    }[];
+  }[];
+};
+
 export type Assignment = {
   id: string;
   course_id: string | null;
@@ -68,6 +90,15 @@ export type AssignmentSubmission = {
   candidate_name: string;
   assignment_title: string;
   rubric: unknown;
+};
+
+export type StudentAssignmentSubmission = {
+  id: string;
+  assignment_id: string | null;
+  file_url: string | null;
+  submitted_at: string | null;
+  grade: string | number | null;
+  feedback: string | null;
 };
 
 export type Announcement = {
@@ -97,6 +128,28 @@ export type LessonQuiz = {
   id: string;
   title: string | null;
   questions: QuizQuestion[];
+};
+
+export type StudentLessonQuiz = {
+  id: string;
+  title: string | null;
+  questions: Array<
+    Omit<QuizQuestion, "quiz_options"> & {
+      quiz_options: Omit<QuizOption, "is_correct">[];
+    }
+  >;
+};
+
+export type QuizAttemptResult = {
+  score: number;
+  graded: number;
+  total: number;
+  questionResults: {
+    questionId: string;
+    selectedOptionIds: string[];
+    correctOptionIds: string[];
+    isCorrect: boolean | null;
+  }[];
 };
 
 export type Lecture = {

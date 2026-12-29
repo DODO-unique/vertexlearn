@@ -18,6 +18,13 @@ router.get(
   controller.listCourseAssignmentSubmissions,
 );
 
+router.get(
+  "/courses/:id/submissions/me",
+  auth,
+  allow("student"),
+  controller.listMyCourseAssignmentSubmissions,
+);
+
 router.post(
   "/courses/:id/enroll",
   auth,
@@ -80,6 +87,13 @@ router.delete(
   controller.deleteLectureQuiz,
 );
 
+router.get(
+  "/lectures/:id/quiz",
+  auth,
+  allow("student"),
+  controller.getLectureQuiz,
+);
+
 router.post(
   "/quizzes/:id/attempt",
   auth,
@@ -138,13 +152,6 @@ router.delete(
   auth,
   allow("student"),
   controller.deleteLectureNote,
-);
-
-router.post(
-  "/lectures/:id/bookmarks",
-  auth,
-  allow("student"),
-  controller.createLectureBookmark,
 );
 
 export default router;

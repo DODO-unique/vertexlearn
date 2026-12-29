@@ -1,5 +1,6 @@
 import { z } from "zod";
 import * as discussionsRepository from "../repository/discussions.repository.js";
+import * as learningRepository from "../repository/learning.repository.js";
 import { courseOwner } from "../repository/course.repository.js";
 import { asyncRoute } from "../utils/async-route.js";
 
@@ -54,10 +55,14 @@ export const createAnnouncement = asyncRoute(async (req, res) => {
 
 export const listCourseAnnouncements = asyncRoute(async (req, res) => {
   const courseId = z.string().uuid().parse(req.params.id);
-  if (
-    !req.user!.roles.includes("admin") &&
-    !(await courseOwner(courseId, req.user!.id))
-  )
+  const isAdmin = req.user!.roles.includes("admin");
+  const isInstructorOwner =
+    req.user!.roles.includes("instructor") &&
+    (await courseOwner(courseId, req.user!.id));
+  const isEnrolledStudent =
+    req.user!.roles.includes("student") &&
+    (await learningRepository.isUserEnrolledInCourse(req.user!.id, courseId));
+  if (!isAdmin && !isInstructorOwner && !isEnrolledStudent)
     return res.status(403).end();
 
   const announcements =

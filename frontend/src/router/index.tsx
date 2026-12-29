@@ -15,6 +15,7 @@ import StudentModulesPage from "../pages/student/workspace/ModulesPage";
 import StudentModulePage from "../pages/student/workspace/ModulePage";
 import StudentLessonPage from "../pages/student/workspace/LessonPage";
 import StudentAssessmentsPage from "../pages/student/workspace/AssessmentsPage";
+import StudentAnnouncementsPage from "../pages/student/workspace/AnnouncementsPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import InstructorCoursesPage from "../pages/instructor/InstructorCoursesPage";
@@ -77,10 +78,7 @@ export const routes: RouteObject[] = [
             element: <StudentLessonPage />,
           },
           { path: "assessments", element: <StudentAssessmentsPage /> },
-          {
-            path: "announcements",
-            element: <ComingSoon title="Announcements" />,
-          },
+          { path: "announcements", element: <StudentAnnouncementsPage /> },
           { path: "statistics", element: <ComingSoon title="Statistics" /> },
         ],
       },

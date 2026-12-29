@@ -7,7 +7,7 @@ const router = Router();
 router.get(
   "/courses/:id/announcements",
   auth,
-  allow("instructor", "admin"),
+  allow("instructor", "admin", "student"),
   controller.listCourseAnnouncements,
 );
 

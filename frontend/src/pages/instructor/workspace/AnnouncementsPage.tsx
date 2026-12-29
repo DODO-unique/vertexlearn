@@ -1,15 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { useParams } from "react-router";
 import HoldToSubmitButton from "../../../components/HoldToSubmitButton";
+import AnnouncementHistory from "../../../components/common/AnnouncementHistory";
 import { request } from "../../../lib/api";
-import type { Announcement } from "../../../lib/types";
 import { useAuth } from "../../../hooks/useAuth";
-
-type AnnouncementState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; announcements: Announcement[] };
 
 export default function AnnouncementsPage() {
   const { courseId = "" } = useParams();
@@ -18,27 +13,8 @@ export default function AnnouncementsPage() {
 
 function CourseAnnouncements({ courseId }: { courseId: string }) {
   const { token } = useAuth();
-  const [state, setState] = useState<AnnouncementState>({ status: "loading" });
   const [creating, setCreating] = useState(false);
-
-  const fetchAnnouncements = useCallback(() => {
-    request(`/courses/${courseId}/announcements`, {}, token)
-      .then((announcements: Announcement[]) =>
-        setState({ status: "ready", announcements }),
-      )
-      .catch((error: unknown) =>
-        setState({ status: "error", message: (error as Error).message }),
-      );
-  }, [courseId, token]);
-
-  const load = useCallback(() => {
-    setState({ status: "loading" });
-    fetchAnnouncements();
-  }, [fetchAnnouncements]);
-
-  useEffect(() => {
-    fetchAnnouncements();
-  }, [fetchAnnouncements]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <section className="announcements-page">
@@ -53,35 +29,7 @@ function CourseAnnouncements({ courseId }: { courseId: string }) {
         </button>
       </div>
 
-      {state.status === "loading" && <p>Loading announcements…</p>}
-      {state.status === "error" && (
-        <p role="alert">
-          {state.message}{" "}
-          <button type="button" className="link-button" onClick={load}>
-            Retry
-          </button>
-        </p>
-      )}
-      {state.status === "ready" && state.announcements.length === 0 && (
-        <p>No announcements yet. Send one to your course.</p>
-      )}
-      {state.status === "ready" && state.announcements.length > 0 && (
-        <ul className="announcement-list">
-          {state.announcements.map((announcement) => (
-            <li className="announcement-card" key={announcement.id}>
-              <p className="announcement-content">
-                {announcement.content ?? ""}
-              </p>
-              <div className="announcement-meta">
-                <span>{announcement.posted_by_name ?? "Course instructor"}</span>
-                <time dateTime={announcement.created_at ?? undefined}>
-                  {formatAnnouncementDate(announcement.created_at)}
-                </time>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AnnouncementHistory courseId={courseId} refreshKey={refreshKey} />
 
       {creating && (
         <CreateAnnouncementModal
@@ -90,20 +38,12 @@ function CourseAnnouncements({ courseId }: { courseId: string }) {
           onCancel={() => setCreating(false)}
           onCreated={() => {
             setCreating(false);
-            load();
+            setRefreshKey((key) => key + 1);
           }}
         />
       )}
     </section>
   );
-}
-
-function formatAnnouncementDate(value: string | null) {
-  if (!value) return "Date unavailable";
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
 }
 
 function CreateAnnouncementModal({

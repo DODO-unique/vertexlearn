@@ -15,7 +15,12 @@ import { useAuth } from "../hooks/useAuth";
 import PremiumLock from "./PremiumLock";
 
 type OptionDraft = { optionText: string; isCorrect: boolean };
-type QuestionDraft = { questionText: string; options: OptionDraft[] };
+type QuestionType = "mcq" | "multi_select";
+type QuestionDraft = {
+  questionText: string;
+  questionType: QuestionType;
+  options: OptionDraft[];
+};
 
 type LessonEditorProps = {
   moduleId: string;
@@ -26,9 +31,10 @@ type LessonEditorProps = {
   onSaved: () => void;
 };
 
-function newQuestion(): QuestionDraft {
+function newQuestion(questionType: QuestionType): QuestionDraft {
   return {
     questionText: "",
+    questionType,
     options: [
       { optionText: "", isCorrect: true },
       { optionText: "", isCorrect: false },
@@ -40,6 +46,8 @@ function toQuestionDrafts(lesson: Lecture | null): QuestionDraft[] {
   if (!lesson?.quiz) return [];
   return lesson.quiz.questions.map((question) => ({
     questionText: question.question_text ?? "",
+    questionType:
+      question.question_type === "multi_select" ? "multi_select" : "mcq",
     options: question.quiz_options.map((option) => ({
       optionText: option.option_text ?? "",
       isCorrect: option.is_correct ?? false,
@@ -65,6 +73,8 @@ export default function LessonEditor({
   const [questions, setQuestions] = useState<QuestionDraft[]>(
     toQuestionDrafts(lesson),
   );
+  const [newQuestionType, setNewQuestionType] =
+    useState<QuestionType>("mcq");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [aiLocked, setAiLocked] = useState(false);
@@ -101,7 +111,11 @@ export default function LessonEditor({
     );
   }
 
-  function markCorrect(questionIndex: number, optionIndex: number) {
+  function setOptionCorrect(
+    questionIndex: number,
+    optionIndex: number,
+    isCorrect: boolean,
+  ) {
     setQuestions((current) =>
       current.map((question, i) =>
         i === questionIndex
@@ -109,7 +123,12 @@ export default function LessonEditor({
               ...question,
               options: question.options.map((option, j) => ({
                 ...option,
-                isCorrect: j === optionIndex,
+                isCorrect:
+                  j === optionIndex
+                    ? isCorrect
+                    : question.questionType === "mcq"
+                      ? false
+                      : option.isCorrect,
               })),
             }
           : question,
@@ -162,6 +181,7 @@ export default function LessonEditor({
 
     const cleanQuestions = questions.map((question) => ({
       questionText: question.questionText.trim(),
+      questionType: question.questionType,
       options: question.options
         .map((option) => ({
           optionText: option.optionText.trim(),
@@ -179,7 +199,7 @@ export default function LessonEditor({
         return;
       }
       if (!question.options.some((option) => option.isCorrect)) {
-        setError(`Question ${index + 1} needs one correct answer.`);
+        setError(`Question ${index + 1} needs at least one correct answer.`);
         return;
       }
     }
@@ -356,8 +376,7 @@ export default function LessonEditor({
 
             {questions.length === 0 && (
               <p className="field-hint">
-                No quiz yet. Add a multiple-choice question to attach a quiz to
-                this lesson.
+                No quiz yet. Add a question to attach a quiz to this lesson.
               </p>
             )}
 
@@ -399,15 +418,26 @@ export default function LessonEditor({
                 </label>
 
                 <span className="field-label">Answer options</span>
+                <span className="field-hint">
+                  {question.questionType === "mcq"
+                    ? "Select one correct answer."
+                    : "Select all correct answers."}
+                </span>
                 {question.options.map((option, optionIndex) => (
                   <div className="option-row" key={optionIndex}>
                     <input
-                      type="radio"
+                      type={
+                        question.questionType === "mcq" ? "radio" : "checkbox"
+                      }
                       name={`correct-${questionIndex}`}
                       checked={option.isCorrect}
                       aria-label={`Mark option ${optionIndex + 1} correct`}
-                      onChange={() =>
-                        markCorrect(questionIndex, optionIndex)
+                      onChange={(event) =>
+                        setOptionCorrect(
+                          questionIndex,
+                          optionIndex,
+                          event.target.checked,
+                        )
                       }
                     />
                     <input
@@ -446,15 +476,39 @@ export default function LessonEditor({
               </div>
             ))}
 
-            <button
-              type="button"
-              className="button"
-              onClick={() =>
-                setQuestions((current) => [...current, newQuestion()])
-              }
-            >
-              <Plus size={16} strokeWidth={2} aria-hidden="true" /> Add question
-            </button>
+            <div className="add-quiz-question">
+              <label>
+                New question type
+                <select
+                  value={newQuestionType}
+                  onChange={(event) =>
+                    setNewQuestionType(
+                      event.target.value === "multi_select"
+                        ? "multi_select"
+                        : "mcq",
+                    )
+                  }
+                >
+                  <option value="mcq">Multiple choice (one answer)</option>
+                  <option value="multi_select">
+                    Multiple select (multiple answers)
+                  </option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className="button"
+                onClick={() =>
+                  setQuestions((current) => [
+                    ...current,
+                    newQuestion(newQuestionType),
+                  ])
+                }
+              >
+                <Plus size={16} strokeWidth={2} aria-hidden="true" /> Add
+                question
+              </button>
+            </div>
           </fieldset>
 
           {error && (

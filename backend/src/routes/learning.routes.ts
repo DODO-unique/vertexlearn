@@ -7,8 +7,15 @@ const router = Router();
 router.get(
   "/courses/:id/assignments",
   auth,
-  allow("instructor", "admin"),
+  allow("instructor", "admin", "student"),
   controller.listCourseAssignments,
+);
+
+router.get(
+  "/courses/:id/submissions",
+  auth,
+  allow("instructor", "admin"),
+  controller.listCourseAssignmentSubmissions,
 );
 
 router.post(
@@ -110,6 +117,27 @@ router.post(
   auth,
   allow("student"),
   controller.createLectureNote,
+);
+
+router.get(
+  "/lectures/:id/notes",
+  auth,
+  allow("student"),
+  controller.listLectureNotes,
+);
+
+router.put(
+  "/lectures/:id/notes/:noteId",
+  auth,
+  allow("student"),
+  controller.updateLectureNote,
+);
+
+router.delete(
+  "/lectures/:id/notes/:noteId",
+  auth,
+  allow("student"),
+  controller.deleteLectureNote,
 );
 
 router.post(

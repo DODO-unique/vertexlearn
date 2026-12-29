@@ -242,9 +242,12 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `/courses/:id/assignments` | List assignments for an instructor-owned course. |
+| GET | `/courses/:id/submissions` | List submitted work and candidate names for an instructor-owned course. |
 | POST | `/assignments` | Create assignment with an optional rubric and deadline. |
 | POST | `/assignments/:id/submit` | Submit file. |
-| PUT | `/submissions/:id/grade` | Grade submission. |
+| PUT | `/submissions/:id/grade` | Save the final rubric score to `assignment_submissions.grade` and notify the learner; instructors may grade submissions for their own courses. |
+| GET | `/notifications/me` | List the signed-in user's notifications. |
+| PUT | `/notifications/:id/read` | Mark one of the signed-in user's notifications as read. |
 | POST | `/quizzes` | Create manual quiz. |
 | POST | `/quizzes/:id/attempt` | Start attempt. |
 | POST | `/attempts/:id/submit` | Submit answers and receive objective score. |
@@ -255,6 +258,7 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 An assignment rubric uses `rubrics: [{ title, maxPoints }]` and `total`; `total` must equal the sum of the rubric items' `maxPoints`.
 
 Publishing an announcement also creates one unread notification per enrolled student and increments `notif:{userId}:unread-int` in Redis.
+Feature code should use the shared `createNotification` (single recipient) or `createNotifications` (batch) repository helper to persist unread notifications and update recipients' Redis unread counters. When called inside a database transaction, update the Redis counters after the transaction commits.
 
 ### 8.4 Administration
 

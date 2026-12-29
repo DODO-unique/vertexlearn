@@ -42,7 +42,11 @@ export type CourseModuleSummary = {
   id: string;
   title: string;
   order_index: number;
-  lectures: { id: string; title: string }[];
+  lectures: { id: string; title: string; video_url?: string | null }[];
+};
+
+export type CourseModuleCollection = {
+  modules: CourseModuleSummary[];
 };
 
 export type Assignment = {
@@ -52,6 +56,18 @@ export type Assignment = {
   instructions: string | null;
   rubric: unknown;
   due_date: string | null;
+};
+
+export type AssignmentSubmission = {
+  id: string;
+  assignment_id: string | null;
+  user_id: string | null;
+  file_url: string | null;
+  submitted_at: string | null;
+  grade: string | number | null;
+  candidate_name: string;
+  assignment_title: string;
+  rubric: unknown;
 };
 
 export type Announcement = {
@@ -91,4 +107,10 @@ export type Lecture = {
   order_index: number;
   resource_urls: string[];
   quiz: LessonQuiz | null;
+};
+
+export type LectureNote = {
+  id: string;
+  timestamp_seconds: number;
+  content: string;
 };

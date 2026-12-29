@@ -1,4 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import { scalar } from "../utils/scalar.js";
+import * as notificationsRepository from "./notifications.repository.js";
 import { prisma } from "./prisma.js";
 
 export async function enrollUser(userId: string, courseId: string) {
@@ -131,6 +133,48 @@ export function createNote(input: {
   });
 }
 
+export function listLectureNotes(userId: string, lectureId: string) {
+  return prisma.notes.findMany({
+    where: {
+      user_id: userId,
+      lecture_id: lectureId,
+      timestamp_seconds: { not: null },
+      content: { not: null },
+    },
+    orderBy: [{ timestamp_seconds: "asc" }, { created_at: "asc" }],
+  });
+}
+
+export function updateNote(input: {
+  userId: string;
+  lectureId: string;
+  noteId: string;
+  content: string;
+}) {
+  return prisma.notes.updateMany({
+    where: {
+      id: input.noteId,
+      user_id: input.userId,
+      lecture_id: input.lectureId,
+    },
+    data: { content: input.content },
+  });
+}
+
+export function deleteNote(input: {
+  userId: string;
+  lectureId: string;
+  noteId: string;
+}) {
+  return prisma.notes.deleteMany({
+    where: {
+      id: input.noteId,
+      user_id: input.userId,
+      lecture_id: input.lectureId,
+    },
+  });
+}
+
 export function createBookmark(input: {
   userId: string;
   lectureId: string;
@@ -170,6 +214,52 @@ export function listCourseAssignments(courseId: string) {
   });
 }
 
+export function listCourseAssignmentSubmissions(courseId: string) {
+  return prisma.assignment_submissions
+    .findMany({
+      where: { assignments: { is: { course_id: courseId } } },
+      include: {
+        assignments: { select: { title: true, rubric: true } },
+        users: { select: { full_name: true } },
+      },
+      orderBy: { submitted_at: "desc" },
+    })
+    .then((submissions) =>
+      submissions.map(({ assignments, users, ...submission }) => ({
+        ...scalar(submission),
+        assignment_title: assignments?.title ?? "Untitled assignment",
+        rubric: assignments?.rubric ?? null,
+        candidate_name: users?.full_name ?? "Unknown learner",
+      })),
+    );
+}
+
+export function findAssignmentSubmissionForGrading(id: string) {
+  return prisma.assignment_submissions.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      assignments: { select: { course_id: true, rubric: true } },
+    },
+  });
+}
+
+export async function isUserEnrolledInCourse(userId: string, courseId: string) {
+  const enrollment = await prisma.enrollments.findFirst({
+    where: { user_id: userId, course_id: courseId },
+    select: { id: true },
+  });
+  return enrollment !== null;
+}
+
+export async function findAssignmentCourseId(assignmentId: string) {
+  const assignment = await prisma.assignments.findUnique({
+    where: { id: assignmentId },
+    select: { course_id: true },
+  });
+  return assignment?.course_id ?? null;
+}
+
 export function createAssignmentSubmission(input: {
   assignmentId: string;
   userId: string;
@@ -189,10 +279,37 @@ export function gradeAssignmentSubmission(input: {
   grade: number;
   feedback?: string | undefined;
 }) {
-  return prisma.assignment_submissions.update({
-    where: { id: input.id },
-    data: { grade: input.grade, feedback: input.feedback ?? null },
-  });
+  return prisma
+    .$transaction(async (transaction) => {
+      const current = await transaction.assignment_submissions.findUniqueOrThrow({
+        where: { id: input.id },
+        select: {
+          user_id: true,
+          assignments: { select: { title: true } },
+        },
+      });
+      const submission = await transaction.assignment_submissions.update({
+        where: { id: input.id },
+        data: { grade: input.grade, feedback: input.feedback ?? null },
+      });
+
+      if (current.user_id)
+        await notificationsRepository.createNotification(
+          {
+            userId: current.user_id,
+            title: "Assignment evaluated",
+            body: `Your submission for "${current.assignments?.title ?? "assignment"}" was evaluated. You received ${input.grade} marks.`,
+          },
+          transaction,
+        );
+
+      return { submission, userId: current.user_id };
+    })
+    .then(async ({ submission, userId }) => {
+      if (userId)
+        await notificationsRepository.updateUnreadNotificationCounters([userId]);
+      return submission;
+    });
 }
 
 export function createQuiz(input: {

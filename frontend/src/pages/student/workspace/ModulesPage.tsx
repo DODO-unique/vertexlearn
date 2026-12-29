@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { request } from "../../../lib/api";
-import type { CourseModuleSummary, Enrollment } from "../../../lib/types";
+import type {
+  CourseModuleCollection,
+  CourseModuleSummary,
+  Enrollment,
+} from "../../../lib/types";
 import { useAuth } from "../../../hooks/useAuth";
 import { paths } from "../../../router/paths";
 
@@ -10,10 +14,6 @@ type ModulesState =
   | { status: "notfound" }
   | { status: "error"; message: string }
   | { status: "ready"; modules: CourseModuleSummary[] };
-
-type CourseModulesResponse = {
-  modules: CourseModuleSummary[];
-};
 
 export default function StudentModulesPage() {
   const { courseId = "" } = useParams();
@@ -27,7 +27,7 @@ function CourseModules({ courseId }: { courseId: string }) {
   useEffect(() => {
     let active = true;
     Promise.all([
-      request(`/courses/${courseId}`, {}, token) as Promise<CourseModulesResponse>,
+      request(`/courses/${courseId}`, {}, token) as Promise<CourseModuleCollection>,
       request("/enrollments/me", {}, token) as Promise<Enrollment[]>,
     ])
       .then(([course, enrollments]) => {
@@ -67,13 +67,18 @@ function CourseModules({ courseId }: { courseId: string }) {
         <ul className="module-grid">
           {state.modules.map((module, index) => (
             <li className="module-card student-module-card" key={module.id}>
-              <h3>
-                {index + 1}. {module.title}
-              </h3>
-              <p className="module-card-meta">
-                {module.lectures.length}{" "}
-                {module.lectures.length === 1 ? "lesson" : "lessons"}
-              </p>
+              <Link
+                className="module-card-body"
+                to={paths.student.workspace.module(courseId, module.id)}
+              >
+                <h3>
+                  {index + 1}. {module.title}
+                </h3>
+                <p className="module-card-meta">
+                  {module.lectures.length}{" "}
+                  {module.lectures.length === 1 ? "lesson" : "lessons"}
+                </p>
+              </Link>
             </li>
           ))}
         </ul>

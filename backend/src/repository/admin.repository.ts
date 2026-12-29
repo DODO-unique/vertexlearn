@@ -1,4 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import * as notificationsRepository from "./notifications.repository.js";
 import { prisma } from "./prisma.js";
 
 export async function getInstructorCourseAnalytics(courseId: string) {
@@ -47,21 +48,42 @@ export async function approveCourse(input: {
   decision: string;
   comment?: string | undefined;
 }) {
-  return prisma.$transaction(async (transaction) => {
-    const course = await transaction.courses.update({
-      where: { id: input.courseId },
-      data: { status: input.decision },
-    });
-    await transaction.course_approvals.create({
-      data: {
-        course_id: input.courseId,
-        reviewed_by: input.reviewerId,
-        decision: input.decision,
-        comment: input.comment ?? null,
-      },
-    });
-    return course;
-  });
+  const { course, notifiedUserId } = await prisma.$transaction(
+    async (transaction) => {
+      const course = await transaction.courses.update({
+        where: { id: input.courseId },
+        data: { status: input.decision },
+      });
+      await transaction.course_approvals.create({
+        data: {
+          course_id: input.courseId,
+          reviewed_by: input.reviewerId,
+          decision: input.decision,
+          comment: input.comment ?? null,
+        },
+      });
+
+      const notifiedUserId =
+        input.decision === "approved" ? course.instructor_id : null;
+      if (notifiedUserId) {
+        await notificationsRepository.createNotification(
+          {
+            userId: notifiedUserId,
+            title: "Course approved",
+            body: `Your course "${course.title}" has been approved and is now available in the catalog.`,
+          },
+          transaction,
+        );
+      }
+
+      return { course, notifiedUserId };
+    },
+  );
+  if (notifiedUserId)
+    await notificationsRepository.updateUnreadNotificationCounters([
+      notifiedUserId,
+    ]);
+  return course;
 }
 
 export function searchUsers(search: string) {

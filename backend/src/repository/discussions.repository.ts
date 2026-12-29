@@ -1,5 +1,5 @@
 import { prisma } from "./prisma.js";
-import { incrementRedisCounters } from "./redis.repository.js";
+import * as notificationsRepository from "./notifications.repository.js";
 
 export async function listCourseDiscussions(courseId: string) {
   const threads = await prisma.discussion_threads.findMany({
@@ -82,29 +82,18 @@ export function createAnnouncement(input: {
       },
     });
 
-    if (userIds.length > 0) {
-      await tx.notifications.createMany({
-        data: userIds.map((user_id) => ({
-          user_id,
-          title: "New course announcement",
-          body: input.content,
-          is_read: false,
-        })),
-      });
-    }
+    await notificationsRepository.createNotifications(
+      userIds.map((userId) => ({
+        userId,
+        title: "New course announcement",
+        body: input.content,
+      })),
+      tx,
+    );
 
     return { announcement, userIds };
   }).then(async ({ announcement, userIds }) => {
-    try {
-      await incrementRedisCounters(
-        userIds.map((userId) => `notif:${userId}:unread-int`),
-      );
-    } catch (error) {
-      console.error(
-        "Failed to update Redis unread notification counters after creating an announcement:",
-        error,
-      );
-    }
+    await notificationsRepository.updateUnreadNotificationCounters(userIds);
     return announcement;
   });
 }

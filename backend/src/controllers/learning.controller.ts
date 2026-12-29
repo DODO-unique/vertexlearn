@@ -128,8 +128,28 @@ export const listCourseAssignments = asyncRoute(async (req, res) => {
   res.json(assignments);
 });
 
+export const listCourseAssignmentSubmissions = asyncRoute(async (req, res) => {
+  const courseId = z.string().uuid().parse(req.params.id);
+  const isAdmin = req.user!.roles.includes("admin");
+  const isInstructorOwner =
+    req.user!.roles.includes("instructor") &&
+    (await courseOwner(courseId, req.user!.id));
+  if (!isAdmin && !isInstructorOwner) return res.status(403).end();
+
+  const submissions =
+    await learningRepository.listCourseAssignmentSubmissions(courseId);
+  res.json(submissions);
+});
+
 export const submitAssignment = asyncRoute(async (req, res) => {
-  const input = z.object({ fileUrl: z.string().min(1) }).parse(req.body);
+  const input = z
+    .object({
+      fileUrl: z
+        .string()
+        .url()
+        .refine((value) => ["http:", "https:"].includes(new URL(value).protocol)),
+    })
+    .parse(req.body);
   const assignmentId = z.string().uuid().parse(req.params.id);
   const courseId = await learningRepository.findAssignmentCourseId(assignmentId);
   if (
@@ -150,16 +170,54 @@ export const submitAssignment = asyncRoute(async (req, res) => {
 export const gradeSubmission = asyncRoute(async (req, res) => {
   const input = z
     .object({
-      grade: z.number().min(0).max(100),
+      grade: z
+        .number()
+        .min(0)
+        .max(999.99)
+        .refine(
+          (grade) =>
+            Math.abs(grade * 100 - Math.round(grade * 100)) < 1e-8,
+          "Grade can have at most two decimal places.",
+        ),
       feedback: z.string().optional(),
     })
     .parse(req.body);
-  const submission = await learningRepository.gradeAssignmentSubmission({
-    id: req.params.id,
-    grade: input.grade,
-    feedback: input.feedback,
-  });
-  res.json(submission);
+
+  const submissionForGrading =
+    await learningRepository.findAssignmentSubmissionForGrading(req.params.id);
+  if (!submissionForGrading?.assignments)
+    return res.status(404).json({
+      error: { code: "NOT_FOUND", message: "Submission not found" },
+    });
+
+  const courseId = submissionForGrading.assignments.course_id;
+  if (
+    !req.user!.roles.includes("admin") &&
+    (!courseId || !(await courseOwner(courseId, req.user!.id)))
+  )
+    return res.status(403).end();
+
+  const rubric = assignmentRubricSchema.safeParse(
+    submissionForGrading.assignments.rubric,
+  );
+  const maxGrade = rubric.success
+    ? Math.min(rubric.data.total, 999.99)
+    : 100;
+  if (input.grade > maxGrade)
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: `Grade cannot exceed ${maxGrade} marks.`,
+      },
+    });
+
+  const gradedSubmission =
+    await learningRepository.gradeAssignmentSubmission({
+      id: req.params.id,
+      grade: input.grade,
+      feedback: input.feedback,
+    });
+  res.json(scalar(gradedSubmission));
 });
 
 export const createQuiz = asyncRoute(async (req, res) => {

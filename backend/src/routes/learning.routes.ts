@@ -11,6 +11,13 @@ router.get(
   controller.listCourseAssignments,
 );
 
+router.get(
+  "/courses/:id/submissions",
+  auth,
+  allow("instructor", "admin"),
+  controller.listCourseAssignmentSubmissions,
+);
+
 router.post(
   "/courses/:id/enroll",
   auth,

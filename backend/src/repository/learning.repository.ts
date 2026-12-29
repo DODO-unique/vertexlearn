@@ -1,4 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import { scalar } from "../utils/scalar.js";
+import * as notificationsRepository from "./notifications.repository.js";
 import { prisma } from "./prisma.js";
 
 export async function enrollUser(userId: string, courseId: string) {
@@ -212,6 +214,36 @@ export function listCourseAssignments(courseId: string) {
   });
 }
 
+export function listCourseAssignmentSubmissions(courseId: string) {
+  return prisma.assignment_submissions
+    .findMany({
+      where: { assignments: { is: { course_id: courseId } } },
+      include: {
+        assignments: { select: { title: true, rubric: true } },
+        users: { select: { full_name: true } },
+      },
+      orderBy: { submitted_at: "desc" },
+    })
+    .then((submissions) =>
+      submissions.map(({ assignments, users, ...submission }) => ({
+        ...scalar(submission),
+        assignment_title: assignments?.title ?? "Untitled assignment",
+        rubric: assignments?.rubric ?? null,
+        candidate_name: users?.full_name ?? "Unknown learner",
+      })),
+    );
+}
+
+export function findAssignmentSubmissionForGrading(id: string) {
+  return prisma.assignment_submissions.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      assignments: { select: { course_id: true, rubric: true } },
+    },
+  });
+}
+
 export async function isUserEnrolledInCourse(userId: string, courseId: string) {
   const enrollment = await prisma.enrollments.findFirst({
     where: { user_id: userId, course_id: courseId },
@@ -247,10 +279,37 @@ export function gradeAssignmentSubmission(input: {
   grade: number;
   feedback?: string | undefined;
 }) {
-  return prisma.assignment_submissions.update({
-    where: { id: input.id },
-    data: { grade: input.grade, feedback: input.feedback ?? null },
-  });
+  return prisma
+    .$transaction(async (transaction) => {
+      const current = await transaction.assignment_submissions.findUniqueOrThrow({
+        where: { id: input.id },
+        select: {
+          user_id: true,
+          assignments: { select: { title: true } },
+        },
+      });
+      const submission = await transaction.assignment_submissions.update({
+        where: { id: input.id },
+        data: { grade: input.grade, feedback: input.feedback ?? null },
+      });
+
+      if (current.user_id)
+        await notificationsRepository.createNotification(
+          {
+            userId: current.user_id,
+            title: "Assignment evaluated",
+            body: `Your submission for "${current.assignments?.title ?? "assignment"}" was evaluated. You received ${input.grade} marks.`,
+          },
+          transaction,
+        );
+
+      return { submission, userId: current.user_id };
+    })
+    .then(async ({ submission, userId }) => {
+      if (userId)
+        await notificationsRepository.updateUnreadNotificationCounters([userId]);
+      return submission;
+    });
 }
 
 export function createQuiz(input: {

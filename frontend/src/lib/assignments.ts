@@ -8,6 +8,11 @@ export type AssignmentRubric = {
   total: number;
 };
 
+const defaultAssignmentRubric: AssignmentRubric = {
+  rubrics: [{ title: "Overall", maxPoints: 100 }],
+  total: 100,
+};
+
 export function parseAssignmentRubric(value: unknown): AssignmentRubric | null {
   if (
     typeof value !== "object" ||
@@ -53,6 +58,10 @@ export function parseAssignmentRubric(value: unknown): AssignmentRubric | null {
   };
 }
 
+export function getAssignmentRubric(value: unknown): AssignmentRubric {
+  return parseAssignmentRubric(value) ?? defaultAssignmentRubric;
+}
+
 export function getAssignmentTotalMarks(value: unknown) {
-  return parseAssignmentRubric(value)?.total ?? 100;
+  return getAssignmentRubric(value).total;
 }

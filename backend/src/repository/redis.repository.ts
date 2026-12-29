@@ -34,6 +34,23 @@ export async function incrementRedisCounters(keys: string[]) {
   await transaction.exec();
 }
 
+export async function decrementRedisCounter(key: string) {
+  const result = await redisClient.eval(
+    `
+      local count = redis.call("DECR", KEYS[1])
+      if count < 0 then
+        redis.call("SET", KEYS[1], 0)
+        return 0
+      end
+      return count
+    `,
+    { keys: [key], arguments: [] },
+  );
+  if (typeof result !== "number")
+    throw new Error("Invalid Redis counter response");
+  return result;
+}
+
 export async function deleteRedisValue(key: string) {
   return (await redisClient.del(key)) > 0;
 }

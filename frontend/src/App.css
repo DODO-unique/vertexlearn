@@ -888,14 +888,37 @@ nav a {
   gap: 0.5rem;
 }
 
+.option-row {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) 30px;
+  width: 100%;
+}
+
 .resource-row input,
 .option-row input[type="text"],
 .option-row input:not([type]) {
   flex: 1;
 }
 
+.option-row input[type="text"],
+.option-row input:not([type]) {
+  width: 100%;
+  min-width: 0;
+}
+
 .option-row input[type="radio"] {
-  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+.editor-section > .button,
+.resource-field > .button,
+.question-card > .button {
+  align-self: flex-start;
+  width: auto;
 }
 
 .question-card {

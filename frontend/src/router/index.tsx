@@ -1,13 +1,20 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import type { RouteObject } from "react-router";
+import ComingSoon from "../components/ComingSoon";
 import RootLayout from "../layouts/RootLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import InstructorLayout from "../layouts/InstructorLayout";
 import CourseWorkspaceLayout from "../layouts/CourseWorkspaceLayout";
+import StudentCourseWorkspaceLayout from "../layouts/StudentCourseWorkspaceLayout";
 import ModuleWorkspaceLayout from "../layouts/ModuleWorkspaceLayout";
 import PenLayout from "../layouts/PenLayout";
 import CatalogPage from "../pages/student/CatalogPage";
 import MyLearningPage from "../pages/student/MyLearningPage";
+import StudentOverviewPage from "../pages/student/workspace/OverviewPage";
+import StudentModulesPage from "../pages/student/workspace/ModulesPage";
+import StudentModulePage from "../pages/student/workspace/ModulePage";
+import StudentLessonPage from "../pages/student/workspace/LessonPage";
+import StudentAssessmentsPage from "../pages/student/workspace/AssessmentsPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import InstructorCoursesPage from "../pages/instructor/InstructorCoursesPage";
@@ -45,6 +52,36 @@ export const routes: RouteObject[] = [
         children: [
           { path: "login", element: <LoginPage /> },
           { path: "register", element: <RegisterPage /> },
+        ],
+      },
+      {
+        path: "my-learning/courses/:courseId",
+        element: (
+          <RequireRole role="student">
+            <StudentCourseWorkspaceLayout />
+          </RequireRole>
+        ),
+        children: [
+          { index: true, element: <Navigate to="overview" replace /> },
+          {
+            path: "overview",
+            element: <StudentOverviewPage />,
+          },
+          { path: "modules", element: <StudentModulesPage /> },
+          {
+            path: "modules/:moduleId",
+            element: <StudentModulePage />,
+          },
+          {
+            path: "modules/:moduleId/lessons/:lessonId",
+            element: <StudentLessonPage />,
+          },
+          { path: "assessments", element: <StudentAssessmentsPage /> },
+          {
+            path: "announcements",
+            element: <ComingSoon title="Announcements" />,
+          },
+          { path: "statistics", element: <ComingSoon title="Statistics" /> },
         ],
       },
       {

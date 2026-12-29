@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useParams } from "react-router";
+import { Outlet, useParams } from "react-router";
+import CourseWorkspaceShell from "../components/common/CourseWorkspaceShell";
 import { paths } from "../router/paths";
 
 export default function CourseWorkspaceLayout() {
@@ -13,22 +14,12 @@ export default function CourseWorkspaceLayout() {
   ];
 
   return (
-    <div className="workspace">
-      <aside className="workspace-sidebar">
-        <Link className="workspace-back" to={paths.instructor.courses}>
-          ← My courses
-        </Link>
-        <nav className="workspace-nav">
-          {items.map((item) => (
-            <NavLink key={item.label} to={item.to} end={item.end}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-      </aside>
-      <div className="workspace-content">
-        <Outlet />
-      </div>
-    </div>
+    <CourseWorkspaceShell
+      backTo={paths.instructor.courses}
+      backLabel="← My courses"
+      items={items}
+    >
+      <Outlet />
+    </CourseWorkspaceShell>
   );
 }

@@ -50,8 +50,10 @@ export const listMyEnrollments = asyncRoute(async (req, res) => {
     enrollments.map(({ courses, ...enrollment }) => ({
       ...scalar(enrollment),
       title: courses?.title,
+      description: courses?.description,
       thumbnail_url: courses?.thumbnail_url,
       category: courses?.category,
+      difficulty: courses?.difficulty,
     })),
   );
 });
@@ -112,10 +114,14 @@ export const createAssignment = asyncRoute(async (req, res) => {
 
 export const listCourseAssignments = asyncRoute(async (req, res) => {
   const courseId = z.string().uuid().parse(req.params.id);
-  if (
-    !req.user!.roles.includes("admin") &&
-    !(await courseOwner(courseId, req.user!.id))
-  )
+  const isAdmin = req.user!.roles.includes("admin");
+  const isInstructorOwner =
+    req.user!.roles.includes("instructor") &&
+    (await courseOwner(courseId, req.user!.id));
+  const isEnrolledStudent =
+    req.user!.roles.includes("student") &&
+    (await learningRepository.isUserEnrolledInCourse(req.user!.id, courseId));
+  if (!isAdmin && !isInstructorOwner && !isEnrolledStudent)
     return res.status(403).end();
 
   const assignments = await learningRepository.listCourseAssignments(courseId);
@@ -124,8 +130,17 @@ export const listCourseAssignments = asyncRoute(async (req, res) => {
 
 export const submitAssignment = asyncRoute(async (req, res) => {
   const input = z.object({ fileUrl: z.string().min(1) }).parse(req.body);
+  const assignmentId = z.string().uuid().parse(req.params.id);
+  const courseId = await learningRepository.findAssignmentCourseId(assignmentId);
+  if (
+    !courseId ||
+    !(await learningRepository.isUserEnrolledInCourse(req.user!.id, courseId))
+  )
+    return res
+      .status(403)
+      .json({ error: { code: "FORBIDDEN", message: "Enroll first" } });
   const submission = await learningRepository.createAssignmentSubmission({
-    assignmentId: req.params.id,
+    assignmentId,
     userId: req.user!.id,
     fileUrl: input.fileUrl,
   });
@@ -311,16 +326,96 @@ export const createLectureNote = asyncRoute(async (req, res) => {
   const input = z
     .object({
       timestampSeconds: z.number().int().nonnegative(),
-      content: z.string().min(1),
+      content: z.string().trim().min(1),
     })
     .parse(req.body);
+  const enrollment = await learningRepository.findEnrollmentForLecture(
+    req.user!.id,
+    req.params.id,
+  );
+  if (!enrollment)
+    return res
+      .status(403)
+      .json({ error: { code: "FORBIDDEN", message: "Enroll first" } });
+
   const note = await learningRepository.createNote({
     userId: req.user!.id,
     lectureId: req.params.id,
     timestampSeconds: input.timestampSeconds,
     content: input.content,
   });
-  res.status(201).json(note);
+  res.status(201).json(scalar(note));
+});
+
+export const listLectureNotes = asyncRoute(async (req, res) => {
+  const enrollment = await learningRepository.findEnrollmentForLecture(
+    req.user!.id,
+    req.params.id,
+  );
+  if (!enrollment)
+    return res
+      .status(403)
+      .json({ error: { code: "FORBIDDEN", message: "Enroll first" } });
+
+  const notes = await learningRepository.listLectureNotes(
+    req.user!.id,
+    req.params.id,
+  );
+  res.json(
+    notes.map((note) => ({
+      id: note.id,
+      timestamp_seconds: note.timestamp_seconds ?? 0,
+      content: note.content ?? "",
+    })),
+  );
+});
+
+export const updateLectureNote = asyncRoute(async (req, res) => {
+  const input = z
+    .object({ content: z.string().trim().min(1) })
+    .parse(req.body);
+  const enrollment = await learningRepository.findEnrollmentForLecture(
+    req.user!.id,
+    req.params.id,
+  );
+  if (!enrollment)
+    return res
+      .status(403)
+      .json({ error: { code: "FORBIDDEN", message: "Enroll first" } });
+
+  const result = await learningRepository.updateNote({
+    userId: req.user!.id,
+    lectureId: req.params.id,
+    noteId: req.params.noteId!,
+    content: input.content,
+  });
+  if (result.count === 0)
+    return res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Note not found" } });
+  res.status(204).end();
+});
+
+export const deleteLectureNote = asyncRoute(async (req, res) => {
+  const enrollment = await learningRepository.findEnrollmentForLecture(
+    req.user!.id,
+    req.params.id,
+  );
+  if (!enrollment)
+    return res
+      .status(403)
+      .json({ error: { code: "FORBIDDEN", message: "Enroll first" } });
+
+  const result = await learningRepository.deleteNote({
+    userId: req.user!.id,
+    lectureId: req.params.id,
+    noteId: req.params.noteId!,
+  });
+  if (result.count === 0)
+    return res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Note not found" } });
+  res.status(204).end();
 });
 
 export const createLectureBookmark = asyncRoute(async (req, res) => {

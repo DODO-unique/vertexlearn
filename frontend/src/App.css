@@ -132,6 +132,19 @@ nav a {
   margin: 0;
 }
 
+.student-course-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.student-course-link:hover {
+  color: #4f46e5;
+}
+
 .assessment-tabs {
   display: flex;
   gap: 0.25rem;
@@ -258,12 +271,13 @@ nav a {
   inset: 0 auto 0 0;
   z-index: 0;
   width: 0;
-  background: rgba(255, 255, 255, 0.28);
+  background: #312e81;
+  transition: width 120ms linear;
 }
 
 .hold-submit.is-holding .hold-submit-progress {
   width: 100%;
-  transition: width 2s linear;
+  transition-duration: 2s;
 }
 
 .hold-submit-label {
@@ -396,6 +410,26 @@ nav a {
   gap: 1rem;
   border-bottom: 1px solid #eee;
   padding: 0.4rem 0;
+}
+
+.assignment-submission-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.assignment-submission-form h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.assignment-submitted-label {
+  color: #047857;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .announcement-list {
@@ -587,6 +621,15 @@ nav a {
   padding-right: 2.25rem;
 }
 
+.student-module-card .module-card-body {
+  padding-right: 0;
+}
+
+.student-module-card .module-card-body:hover,
+.student-module-card .module-card-body:focus-visible {
+  color: #4f46e5;
+}
+
 .module-card-body h3 {
   margin: 0 0 0.4rem;
 }
@@ -605,6 +648,11 @@ nav a {
   margin-top: 0.85rem;
   padding-top: 0.75rem;
   border-top: 1px solid #f0f0f0;
+}
+
+.student-module-back {
+  display: inline-block;
+  margin-bottom: 0.75rem;
 }
 
 /* --- Module workspace --- */
@@ -636,6 +684,127 @@ nav a {
 .module-tabs a.active {
   background: #eef;
   font-weight: 600;
+}
+
+.lesson-page-tabs button {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.lesson-page-tabs button.active {
+  background: #eef;
+  font-weight: 600;
+}
+
+.lesson-content-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.lesson-player {
+  display: flex;
+  aspect-ratio: 16 / 9;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #111;
+  color: #fff;
+}
+
+.lesson-notes {
+  min-width: 0;
+  max-height: min(70vh, 720px);
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.lesson-notes-header,
+.lesson-note-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lesson-notes-header {
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.lesson-notes-header h3 {
+  margin: 0;
+}
+
+.lesson-note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.lesson-note {
+  padding: 0.75rem;
+  border: 1px solid #eee;
+  border-radius: 6px;
+}
+
+.lesson-note p {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lesson-note-timestamp {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4f46e5;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lesson-note-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lesson-note-editor textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.lesson-notes-empty {
+  color: #666;
+}
+
+a.lesson-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.lesson-title:hover,
+a.lesson-title:focus-visible {
+  color: #4f46e5;
+  text-decoration: underline;
 }
 
 .pen-heading {
@@ -1152,6 +1321,10 @@ label {
 }
 
 @media (max-width: 700px) {
+  .lesson-content-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   main {
     padding: 0 0.75rem 2rem;
   }

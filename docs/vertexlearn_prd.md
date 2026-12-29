@@ -310,6 +310,10 @@ Background jobs are limited to streak evaluation, certificate PDF generation, no
 
 ## 10. Folder Structure
 
+### Workspace boundaries
+
+The student workspace must have its own routes, layout, navigation, and student-facing pages; it must not be nested within or depend on the instructor workspace. Its initial course sidebar mirrors the instructor's section labels, but uses student-owned routes and pages. Role-neutral UI may be shared between workspaces. Keep role-specific screens and behavior scoped to their respective workspaces, and place reusable elements in common components rather than importing instructor-only workspace components into student pages.
+
 ```text
 lms-platform/
 |-- frontend/

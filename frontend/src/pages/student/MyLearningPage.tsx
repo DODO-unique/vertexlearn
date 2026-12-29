@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router";
 import { request } from "../../lib/api";
-import type { Course } from "../../lib/types";
+import type { Enrollment } from "../../lib/types";
 import { useAuth } from "../../hooks/useAuth";
+import { paths } from "../../router/paths";
 
 export default function MyLearningPage() {
   const { token, user } = useAuth();
-  const [enrollments, setEnrollments] = useState<Course[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [streak, setStreak] = useState<{
     current_streak: number;
     longest_streak: number;
@@ -36,7 +38,17 @@ export default function MyLearningPage() {
         <ul>
           {enrollments.map((c) => (
             <li key={c.id}>
-              {c.title} — {c.progress_percent ?? 0}% complete
+              {c.course_id ? (
+                <Link
+                  className="student-course-link"
+                  to={paths.student.courseWorkspace(c.course_id)}
+                >
+                  <span>{c.title}</span>
+                  <span>{c.progress_percent ?? 0}% complete</span>
+                </Link>
+              ) : (
+                <span>{c.title}</span>
+              )}
             </li>
           ))}
         </ul>

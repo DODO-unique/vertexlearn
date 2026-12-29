@@ -29,7 +29,13 @@ export function listUserEnrollments(userId: string) {
     where: { user_id: userId, courses: { isNot: null } },
     include: {
       courses: {
-        select: { title: true, thumbnail_url: true, category: true },
+        select: {
+          title: true,
+          description: true,
+          category: true,
+          difficulty: true,
+          thumbnail_url: true,
+        },
       },
     },
     orderBy: { enrolled_at: "desc" },

@@ -18,6 +18,17 @@ export type Course = {
   progress_percent?: string;
 };
 
+export type Enrollment = {
+  id: string;
+  course_id: string | null;
+  title: string;
+  description: string | null;
+  thumbnail_url: string | null;
+  category: string | null;
+  difficulty: string | null;
+  progress_percent: string | number | null;
+};
+
 export type Module = {
   id: string;
   course_id: string;

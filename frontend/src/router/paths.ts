@@ -3,6 +3,21 @@ export const paths = {
   login: "/login",
   register: "/register",
   myLearning: "/my-learning",
+  student: {
+    courseWorkspace: (courseId: string) =>
+      `/my-learning/courses/${courseId}`,
+    workspace: {
+      overview: (courseId: string) =>
+        `/my-learning/courses/${courseId}/overview`,
+      modules: (courseId: string) => `/my-learning/courses/${courseId}/modules`,
+      assessments: (courseId: string) =>
+        `/my-learning/courses/${courseId}/assessments`,
+      announcements: (courseId: string) =>
+        `/my-learning/courses/${courseId}/announcements`,
+      statistics: (courseId: string) =>
+        `/my-learning/courses/${courseId}/statistics`,
+    },
+  },
   instructor: {
     courses: "/instructor/courses",
     courseWorkspace: (courseId: string) => `/instructor/courses/${courseId}`,

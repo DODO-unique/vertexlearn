@@ -50,8 +50,10 @@ export const listMyEnrollments = asyncRoute(async (req, res) => {
     enrollments.map(({ courses, ...enrollment }) => ({
       ...scalar(enrollment),
       title: courses?.title,
+      description: courses?.description,
       thumbnail_url: courses?.thumbnail_url,
       category: courses?.category,
+      difficulty: courses?.difficulty,
     })),
   );
 });

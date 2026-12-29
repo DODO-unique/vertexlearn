@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { useParams } from "react-router";
-import ComingSoon from "../../../components/ComingSoon";
 import AssignmentDetailModal from "../../../components/AssignmentDetailModal";
 import HoldToSubmitButton from "../../../components/HoldToSubmitButton";
 import RubricEditorModal from "../../../components/RubricEditorModal";
+import SubmissionEvaluation from "../../../components/SubmissionEvaluation";
 import type { AssignmentRubric } from "../../../lib/assignments";
 import { getAssignmentTotalMarks } from "../../../lib/assignments";
 import { request } from "../../../lib/api";
@@ -49,7 +49,7 @@ export default function AssessmentsPage() {
         aria-labelledby="evaluate-tab"
         hidden={activeTab !== "evaluate"}
       >
-        <ComingSoon title="Evaluate" />
+        {activeTab === "evaluate" && <SubmissionEvaluation courseId={courseId} />}
       </div>
       <div
         id="create-panel"

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import PremiumLock from "../components/PremiumLock";
+import NotificationBell from "../components/NotificationBell";
 import { paths } from "../router/paths";
 
 export default function RootLayout() {
@@ -29,6 +30,7 @@ export default function RootLayout() {
           {user?.roles.includes("admin") && (
             <NavLink to={paths.admin}>Admin</NavLink>
           )}
+          {user && <NotificationBell />}
           <button onClick={() => setPremiumOpen(true)}>
             Premium Study Tools 🔒
           </button>

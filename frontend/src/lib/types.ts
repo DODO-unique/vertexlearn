@@ -58,6 +58,18 @@ export type Assignment = {
   due_date: string | null;
 };
 
+export type AssignmentSubmission = {
+  id: string;
+  assignment_id: string | null;
+  user_id: string | null;
+  file_url: string | null;
+  submitted_at: string | null;
+  grade: string | number | null;
+  candidate_name: string;
+  assignment_title: string;
+  rubric: unknown;
+};
+
 export type Announcement = {
   id: string;
   course_id: string | null;

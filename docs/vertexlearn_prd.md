@@ -231,6 +231,8 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 | POST | `/modules/:id/lectures` | Add lecture upload. |
 | POST | `/courses/:id/enroll` | Enroll current student. |
 | GET | `/enrollments/me` | List enrolled courses and progress. |
+| GET | `/courses/:id/announcements` | List course announcements for its instructor. |
+| POST | `/courses/:id/announcements` | Publish an announcement to enrolled students. |
 | POST | `/lectures/:id/progress` | Update watched seconds or mark complete. |
 | POST | `/lectures/:id/notes` | Add a note. |
 | POST | `/lectures/:id/bookmarks` | Add a bookmark. |
@@ -251,6 +253,8 @@ Base URL: `/api/v1`. Except for authentication and public catalog reads, endpoin
 | GET | `/users/me/streak` | Current and longest streak. |
 
 An assignment rubric uses `rubrics: [{ title, maxPoints }]` and `total`; `total` must equal the sum of the rubric items' `maxPoints`.
+
+Publishing an announcement also creates one unread notification per enrolled student and increments `notif:{userId}:unread-int` in Redis.
 
 ### 8.4 Administration
 
@@ -305,6 +309,10 @@ The Premium Study Tools lock is a React presentation component only. It is not a
 Background jobs are limited to streak evaluation, certificate PDF generation, notification dispatch, cleanup, and reporting rollups.
 
 ## 10. Folder Structure
+
+### Workspace boundaries
+
+The student workspace must have its own routes, layout, navigation, and student-facing pages; it must not be nested within or depend on the instructor workspace. Its initial course sidebar mirrors the instructor's section labels, but uses student-owned routes and pages. Role-neutral UI may be shared between workspaces. Keep role-specific screens and behavior scoped to their respective workspaces, and place reusable elements in common components rather than importing instructor-only workspace components into student pages.
 
 ```text
 lms-platform/

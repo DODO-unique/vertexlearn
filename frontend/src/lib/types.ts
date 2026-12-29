@@ -18,6 +18,17 @@ export type Course = {
   progress_percent?: string;
 };
 
+export type Enrollment = {
+  id: string;
+  course_id: string | null;
+  title: string;
+  description: string | null;
+  thumbnail_url: string | null;
+  category: string | null;
+  difficulty: string | null;
+  progress_percent: string | number | null;
+};
+
 export type Module = {
   id: string;
   course_id: string;
@@ -34,6 +45,15 @@ export type Assignment = {
   instructions: string | null;
   rubric: unknown;
   due_date: string | null;
+};
+
+export type Announcement = {
+  id: string;
+  course_id: string | null;
+  posted_by: string | null;
+  posted_by_name: string | null;
+  content: string | null;
+  created_at: string | null;
 };
 
 export type QuizOption = {

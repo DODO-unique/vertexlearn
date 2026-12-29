@@ -34,8 +34,10 @@ export const createDiscussionPost = asyncRoute(async (req, res) => {
 });
 
 export const createAnnouncement = asyncRoute(async (req, res) => {
-  const input = z.object({ content: z.string().min(1) }).parse(req.body);
-  const courseId = req.params.id;
+  const input = z
+    .object({ content: z.string().trim().min(1) })
+    .parse(req.body);
+  const courseId = z.string().uuid().parse(req.params.id);
   if (
     !req.user!.roles.includes("admin") &&
     !(await courseOwner(courseId, req.user!.id))
@@ -48,4 +50,17 @@ export const createAnnouncement = asyncRoute(async (req, res) => {
     content: input.content,
   });
   res.status(201).json(announcement);
+});
+
+export const listCourseAnnouncements = asyncRoute(async (req, res) => {
+  const courseId = z.string().uuid().parse(req.params.id);
+  if (
+    !req.user!.roles.includes("admin") &&
+    !(await courseOwner(courseId, req.user!.id))
+  )
+    return res.status(403).end();
+
+  const announcements =
+    await discussionsRepository.listCourseAnnouncements(courseId);
+  res.json(announcements);
 });

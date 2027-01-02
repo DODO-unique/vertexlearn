@@ -2,8 +2,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
-    "build": "tsc --noEmit",
+    "start": "npm prune --omit=dev && node src/server.js",
+    "build": "tsc",
+    "prod": "npm install && npm run build && npm prune --omit=dev && npm run start",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

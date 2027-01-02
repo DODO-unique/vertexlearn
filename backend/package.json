@@ -4,6 +4,7 @@
     "dev": "tsx watch src/server.ts",
     "start": "npm prune --omit=dev && node src/server.js",
     "build": "tsc",
+    "prod": "npm install && npm run build && npm prune --omit=dev && npm run start",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

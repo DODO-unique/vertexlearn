@@ -2,8 +2,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
-    "build": "tsc --noEmit",
+    "start": "npm src/index.js",
+    "build": "npm install && tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

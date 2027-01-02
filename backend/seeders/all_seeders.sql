@@ -326,16 +326,16 @@ INSERT INTO users (
     password_hash
 )
 VALUES (
-    'Platform Administrator',
-    'admin@vertexlearn.dev',
-    '$2b$12$MgDeOvHBWkjHPJdcaQYWe.1.LR514fjefwavKXlJdLp3dtEZRe7ne'
+    'Adam Adam',
+    'adam@vertexlearn.com',
+    '$2b$12$ob/9tN2uIruBq.Ph/rLTduKgJzVAHVlNtTw4VwN8BEymlTWIi7G8u' --password
 )
 RETURNING id;
 
 -- make admin
 INSERT INTO user_roles (user_id, role_id)
 SELECT
-    '89611c96-e816-455d-b361-a80565e34b60', -- this varies
+    '9f05fa0a-333f-46bc-b702-d6aacea17ced', -- this varies
     id
 FROM roles
 WHERE name = 'admin';

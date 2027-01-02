@@ -85,6 +85,8 @@ dialog {
 
 [data-theme="dark"] {
   color-scheme: dark;
+  color: #e5e7eb;
+  background-color: #111827;
 }
 
 [data-theme="dark"] body {
@@ -94,8 +96,10 @@ dialog {
   color: #e5e7eb;
 }
 
-[data-theme="dark"] :root,
-:root:has([data-theme="dark"]) {
-  color: #e5e7eb;
-  background: #111827;
+html,
+body {
+  transition:
+    color 240ms ease,
+    background-color 240ms ease,
+    background-image 240ms ease;
 }

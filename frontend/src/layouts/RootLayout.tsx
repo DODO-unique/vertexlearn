@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sparkles, Sun } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import PremiumLock from "../components/PremiumLock";
 import NotificationBell from "../components/NotificationBell";
@@ -47,12 +47,22 @@ export default function RootLayout() {
             className="theme-toggle"
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
             title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+            aria-pressed={theme === "dark"}
             onClick={toggleTheme}
           >
-            {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
+            {theme === "light" ? (
+              <Moon size={20} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Sun size={20} strokeWidth={2} aria-hidden="true" />
+            )}
           </button>
-          <button onClick={() => setPremiumOpen(true)}>
-            Premium Study Tools 🔒
+          <button
+            type="button"
+            className="premium-cta"
+            onClick={() => setPremiumOpen(true)}
+          >
+            <Sparkles size={16} aria-hidden="true" />
+            <span>Premium Study Tools</span>
           </button>
           {user ? (
             <button onClick={handleLogout}>Log out</button>

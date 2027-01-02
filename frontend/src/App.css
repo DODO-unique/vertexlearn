@@ -2047,12 +2047,6 @@ label {
 }
 
 [data-theme="dark"] .theme-toggle {
-  display: inline-flex;
-  width: 40px;
-  height: 40px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #374151;
   color: #cbd5e1;
 }
 
@@ -2188,4 +2182,197 @@ label {
   border-color: #818cf8;
   background: #312e81;
   color: #c7d2fe;
+}
+
+main > header {
+  gap: 1.25rem;
+}
+
+main > header nav {
+  gap: 0.35rem;
+}
+
+main > header nav a {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  white-space: nowrap;
+}
+
+main > header nav .theme-toggle {
+  display: inline-flex;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #4b5563;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+main > header nav .theme-toggle svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+main > header nav .theme-toggle:hover {
+  border-color: #a5b4fc;
+  background: #eef2ff;
+  color: #4338ca;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+}
+
+main > header nav .theme-toggle:focus-visible,
+main > header nav .premium-cta:focus-visible {
+  outline: 3px solid rgba(129, 140, 248, 0.55);
+  outline-offset: 2px;
+}
+
+main > header nav .premium-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  margin: 0;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #c4b5fd;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f5f3ff, #fff7ed);
+  color: #4338ca;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+  animation: premium-cta-pulse 2.4s ease-in-out infinite;
+}
+
+main > header nav .premium-cta svg {
+  flex: 0 0 auto;
+  color: #7c3aed;
+}
+
+main > header nav .premium-cta:hover {
+  border-color: #a78bfa;
+  color: #3730a3;
+  animation-play-state: paused;
+}
+
+@keyframes premium-cta-pulse {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 3px 8px rgba(79, 70, 229, 0.1);
+  }
+
+  50% {
+    transform: translateY(-3px) scale(1.025);
+    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.22);
+  }
+}
+
+main > header,
+main > header h1,
+main > header nav a,
+main > header nav button,
+.modal,
+.confirm-dialog,
+.lesson-editor,
+.notification-panel,
+.notification-card,
+.submission-row,
+.announcement-card,
+.assignment-card,
+.module-card,
+.lesson-quiz-card,
+.lesson-notes,
+.lesson-note,
+.rubric-item,
+main > section > ul:not(.course-grid):not(.module-grid):not(.lesson-list):not(.quiz-list) > li,
+.lesson-quiz-result-summary,
+.course-card,
+.premium-study-card,
+input,
+textarea,
+select {
+  transition:
+    color 240ms ease,
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+[data-theme="dark"] main > header nav .theme-toggle {
+  border-color: #374151;
+  background: #1f2937;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] main > header nav .theme-toggle:hover {
+  border-color: #6366f1;
+  background: #312e81;
+  color: #e0e7ff;
+}
+
+[data-theme="dark"] main > header nav .premium-cta {
+  border-color: #6d5a9e;
+  background: linear-gradient(135deg, #302750, #3b2b28);
+  color: #ddd6fe;
+  box-shadow: 0 4px 12px rgba(167, 139, 250, 0.16);
+}
+
+[data-theme="dark"] main > header nav .premium-cta svg {
+  color: #c4b5fd;
+}
+
+[data-theme="dark"] main > header nav .premium-cta:hover {
+  border-color: #a78bfa;
+  color: #ede9fe;
+}
+
+@media (max-width: 700px) {
+  main > header nav {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > header nav .premium-cta {
+    animation: none;
+  }
+
+  html,
+  body,
+  main > header,
+  main > header h1,
+  main > header nav a,
+  main > header nav button,
+  .modal,
+  .confirm-dialog,
+  .lesson-editor,
+  .notification-panel,
+  .notification-card,
+  .submission-row,
+  .announcement-card,
+  .assignment-card,
+  .module-card,
+  .lesson-quiz-card,
+  .lesson-notes,
+  .lesson-note,
+  .rubric-item,
+  main > section > ul:not(.course-grid):not(.module-grid):not(.lesson-list):not(.quiz-list) > li,
+  .lesson-quiz-result-summary,
+  .course-card,
+  .premium-study-card,
+  input,
+  textarea,
+  select {
+    transition: none;
+  }
 }

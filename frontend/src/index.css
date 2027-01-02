@@ -82,3 +82,20 @@ li {
 dialog {
   max-width: 30rem;
 }
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at top left, rgba(129, 140, 248, 0.12), transparent 28rem),
+    #111827;
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] :root,
+:root:has([data-theme="dark"]) {
+  color: #e5e7eb;
+  background: #111827;
+}

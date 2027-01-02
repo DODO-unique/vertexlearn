@@ -2018,3 +2018,174 @@ label {
     padding: 1.25rem;
   }
 }
+
+/* Dark mode */
+[data-theme="dark"] header {
+  border-bottom-color: #374151;
+}
+
+[data-theme="dark"] header h1 {
+  color: #c7d2fe;
+}
+
+[data-theme="dark"] header nav a,
+[data-theme="dark"] header nav button,
+[data-theme="dark"] nav a {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] header nav a.active,
+[data-theme="dark"] header nav button:hover,
+[data-theme="dark"] .notification-bell:hover,
+[data-theme="dark"] .notification-bell:focus-visible,
+[data-theme="dark"] .workspace-nav a.active,
+[data-theme="dark"] .module-tabs a.active,
+[data-theme="dark"] .lesson-page-tabs button.active,
+[data-theme="dark"] .assessment-tabs button.active {
+  background: #312e81;
+  color: #c7d2fe;
+}
+
+[data-theme="dark"] .theme-toggle {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #374151;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .modal,
+[data-theme="dark"] .confirm-dialog,
+[data-theme="dark"] .lesson-editor,
+[data-theme="dark"] .notification-panel,
+[data-theme="dark"] .notification-card,
+[data-theme="dark"] .submission-row,
+[data-theme="dark"] .announcement-card,
+[data-theme="dark"] .assignment-card,
+[data-theme="dark"] .module-card,
+[data-theme="dark"] .lesson-quiz-card,
+[data-theme="dark"] .lesson-notes,
+[data-theme="dark"] .lesson-note,
+[data-theme="dark"] .rubric-item,
+[data-theme="dark"] .button,
+[data-theme="dark"] .icon-button {
+  border-color: #374151;
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select,
+[data-theme="dark"] .submission-search,
+[data-theme="dark"] .assignment-form-field input,
+[data-theme="dark"] .assignment-form-field textarea,
+[data-theme="dark"] .evaluation-score-input input,
+[data-theme="dark"] .submission-search input,
+[data-theme="dark"] .lesson-note-editor textarea {
+  border-color: #4b5563;
+  background: #111827;
+  color: #f3f4f6;
+}
+
+[data-theme="dark"] main > section > h2,
+[data-theme="dark"] .auth-area > section > h2,
+[data-theme="dark"] main > section > h3,
+[data-theme="dark"] .auth-area > section > h3,
+[data-theme="dark"] .assignment-card-title,
+[data-theme="dark"] .module-card h3,
+[data-theme="dark"] .lesson-notes-header h3 {
+  color: #f3f4f6;
+}
+
+[data-theme="dark"] main > section > p,
+[data-theme="dark"] main > section > article,
+[data-theme="dark"] .auth-area > section > p,
+[data-theme="dark"] .announcement-content,
+[data-theme="dark"] .assignment-card-instructions,
+[data-theme="dark"] .submission-row-main > span,
+[data-theme="dark"] .submission-row-meta > span:first-child,
+[data-theme="dark"] .course-status,
+[data-theme="dark"] .workspace-back,
+[data-theme="dark"] .module-card-meta,
+[data-theme="dark"] .lesson-notes-empty,
+[data-theme="dark"] .notification-card-content p,
+[data-theme="dark"] .notification-empty,
+[data-theme="dark"] .notification-card-content time {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] main > section > ul:not(.course-grid):not(.module-grid):not(.lesson-list):not(.quiz-list) > li,
+[data-theme="dark"] .notification-card.is-read,
+[data-theme="dark"] .lesson-quiz-result-summary,
+[data-theme="dark"] .area-nav,
+[data-theme="dark"] .workspace-sidebar,
+[data-theme="dark"] .module-workspace-header,
+[data-theme="dark"] .assessment-tabs,
+[data-theme="dark"] .assignment-detail-rubric li,
+[data-theme="dark"] .assignment-submission-form,
+[data-theme="dark"] .evaluation-total {
+  border-color: #374151;
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .course-card,
+[data-theme="dark"] .course-thumb-placeholder,
+[data-theme="dark"] .premium-study-card,
+[data-theme="dark"] .premium-lock,
+[data-theme="dark"] .notification-read-button,
+[data-theme="dark"] .lesson-quiz-option-label {
+  border-color: #374151;
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .course-thumb-placeholder,
+[data-theme="dark"] .premium-study-card-copy > p:last-child,
+[data-theme="dark"] .premium-study-card-eyebrow,
+[data-theme="dark"] .overview-meta dt,
+[data-theme="dark"] .assignment-detail-meta dt,
+[data-theme="dark"] .evaluation-candidate,
+[data-theme="dark"] .evaluation-note,
+[data-theme="dark"] .field-hint,
+[data-theme="dark"] .announcement-meta {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .premium-study-card {
+  background: linear-gradient(115deg, #25233d, #1f2937 75%);
+  border-color: #4b5563;
+}
+
+[data-theme="dark"] .premium-study-card-icon {
+  background: #3730a3;
+  color: #c7d2fe;
+}
+
+[data-theme="dark"] .assignment-card-submitted {
+  border-color: #166534;
+  background: #10291d;
+}
+
+[data-theme="dark"] .lesson-quiz-card--correct,
+[data-theme="dark"] .lesson-quiz-option--correct .lesson-quiz-option-label {
+  border-color: #166534;
+  background: #10291d;
+  color: #86efac;
+}
+
+[data-theme="dark"] .lesson-quiz-card--incorrect,
+[data-theme="dark"] .lesson-quiz-option--incorrect .lesson-quiz-option-label {
+  border-color: #991b1b;
+  background: #2a1517;
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .lesson-quiz-option--selected .lesson-quiz-option-label {
+  border-color: #818cf8;
+  background: #312e81;
+  color: #c7d2fe;
+}
